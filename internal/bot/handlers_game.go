@@ -86,6 +86,9 @@ const (
 	// placeNew always sends a fresh message, for buttons whose message must
 	// survive (the result post, the help message).
 	placeNew
+	// placeNone shows no notice: the caller has its own feedback and the card
+	// goes out as a fresh message, so its mentions notify (a call to play).
+	placeNone
 )
 
 // createGameRoom runs the shared setup for /newgame, /duel and /invite: guards,
@@ -101,6 +104,16 @@ func (b *Bot) createGameRoom(c tele.Context, difficulty, mode, origin string) (*
 
 // createGameRoomAt is createGameRoom with an explicit notice placement.
 func (b *Bot) createGameRoomAt(c tele.Context, difficulty, mode, origin string, place placement) (*gameRoom, error) {
+	var createdBy int64
+	if u := realSender(c); u != nil {
+		createdBy = u.ID
+	}
+	return b.createGameRoomBy(c, difficulty, mode, origin, place, createdBy)
+}
+
+// createGameRoomBy is createGameRoomAt with the game's author given (Telegram
+// id): a called game belongs to whoever called it, not to the last tapper.
+func (b *Bot) createGameRoomBy(c tele.Context, difficulty, mode, origin string, place placement, createdBy int64) (*gameRoom, error) {
 	// One creation per chat at a time: a double tap, or two people at once, must
 	// not both pass the "no pending game" check below.
 	unlock, ok := creatingRooms.TryLock(c.Chat().ID)
@@ -124,10 +137,6 @@ func (b *Bot) createGameRoomAt(c tele.Context, difficulty, mode, origin string, 
 	if pending != nil {
 		_ = b.pendingConflict(c, pending, origin)
 		return nil, nil
-	}
-	var createdBy int64
-	if u := realSender(c); u != nil {
-		createdBy = u.ID
 	}
 	gameID, err := b.st.CreatePendingGame(chatID, season.ID, createdBy, difficulty, mode)
 	if err != nil {
@@ -172,6 +181,9 @@ func (b *Bot) replyBusy(c tele.Context) {
 func (b *Bot) showCreating(c tele.Context, place placement) *tele.Message {
 	if c.Callback() != nil {
 		_ = c.Respond() // stop the button spinner now: room creation takes seconds
+	}
+	if place == placeNone {
+		return nil
 	}
 	if place == placeAuto && c.Callback() != nil && c.Callback().Message != nil {
 		if err := c.Edit(creatingText); err != nil {
@@ -422,20 +434,27 @@ func (b *Bot) startNewGameAt(c tele.Context, difficulty, mode string, place plac
 	if room == nil {
 		return nil // a guard already replied
 	}
+	text := b.gameCardText(c.Chat().ID, difficulty, mode, room.code)
+	return b.publishCard(room, c.Chat().ID, "", text, recordKeyboard(room.gameID))
+}
+
+// gameCardText is a fresh game card: the room link (the manual steps when
+// usdoku made no room) and who has no nick for the auto-record.
+func (b *Bot) gameCardText(chatID int64, difficulty, mode, code string) string {
 	var text string
-	if room.code == "" {
+	if code == "" {
 		text = newGameText(difficulty, mode)
 	} else {
-		text = newGameWithCodeText(difficulty, mode, room.code)
+		text = newGameWithCodeText(difficulty, mode, code)
 	}
-	if players, perr := b.st.ListPlayers(c.Chat().ID); perr == nil {
+	if players, perr := b.st.ListPlayers(chatID); perr == nil {
 		if missing := namesMissingNick(players); len(missing) > 0 {
 			text += fmt.Sprintf(
 				"\n\n⚠️ Без ника, авто-учёт не сработает: <b>%s</b>. Задайте /setnick.",
 				esc(strings.Join(missing, ", ")))
 		}
 	}
-	return b.publishCard(room, c.Chat().ID, "", text, recordKeyboard(room.gameID))
+	return text
 }
 
 func (b *Bot) onResult(c tele.Context) error {

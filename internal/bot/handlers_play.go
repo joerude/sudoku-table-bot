@@ -44,10 +44,14 @@ func (b *Bot) onPlayDuel(c tele.Context) error {
 	return err
 }
 
-// onPlayInvite routes to the existing invite flow. showCreating answers the tap
-// before the room is made; answering here first would swallow the busy toast.
+// onPlayInvite starts a call to play. The call goes out as a new message (an
+// edit would not notify the mentioned), so the hub is removed once it is out.
 func (b *Bot) onPlayInvite(c tele.Context) error {
-	err := b.onInvite(c)
+	difficulty, mode := parseNewGameArgs(nil)
+	posted, err := b.startCall(c, difficulty, mode)
+	if posted && c.Callback() != nil && c.Callback().Message != nil {
+		_ = c.Delete()
+	}
 	_ = c.Respond()
 	return err
 }

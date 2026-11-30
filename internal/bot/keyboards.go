@@ -46,6 +46,10 @@ const (
 
 	cbJoinIn = "joinin" // payload: "<gameID>"
 
+	cbCallYes   = "cally"  // payload: "<callID>", «Играю» on a call to play
+	cbCallNo    = "calln"  // payload: "<callID>", «Не сейчас» (the caller's cancels)
+	cbCallAgain = "callre" // payload: "<difficulty>:<mode>", a new call from an expired one
+
 	cbStatsTab    = "ststab"    // payload: "<tab>" (see statsTabs), "speed_all" or "table_all"
 	cbRaceChart   = "racechart" // no payload: posts the season race chart (beta)
 	cbRatingChart = "ratechart" // no payload: posts the Elo history chart (beta)
@@ -655,5 +659,22 @@ func seasonButtonRows(m *tele.ReplyMarkup, archived []int, active int) []tele.Ro
 func seasonsKeyboard(archived []int, active int) *tele.ReplyMarkup {
 	m := &tele.ReplyMarkup{}
 	m.Inline(seasonButtonRows(m, archived, active)...)
+	return m
+}
+
+// callKeyboard is the keyboard of an open call to play.
+func callKeyboard(callID int64) *tele.ReplyMarkup {
+	m := &tele.ReplyMarkup{}
+	m.Inline(m.Row(
+		styled(m.Data("✅ Играю", cbCallYes, gid(callID)), styleSuccess),
+		m.Data("Не сейчас", cbCallNo, gid(callID)),
+	))
+	return m
+}
+
+// callAgainKeyboard sits under an expired call.
+func callAgainKeyboard(difficulty, mode string) *tele.ReplyMarkup {
+	m := &tele.ReplyMarkup{}
+	m.Inline(m.Row(m.Data("Позвать ещё раз", cbCallAgain, difficulty+":"+mode)))
 	return m
 }

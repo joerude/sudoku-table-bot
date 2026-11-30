@@ -1854,3 +1854,82 @@ func allTimeText(rows []storage.AllTimeStanding, seasons, games int) string {
 }
 
 func seasonsWord(n int) string { return plural(n, "сезон", "сезона", "сезонов") }
+
+// callHeader is the first line of every state of a call to play.
+func callHeader(difficulty string) string {
+	h := "🎮 <b>Сбор на игру</b>"
+	if difficulty != "" {
+		h += " · " + titleCase(difficulty)
+	}
+	return h
+}
+
+// callText is an open call: who is in (✅) and who it waits for (⏳). Every
+// member is a mention, so the first post notifies them all.
+func callText(difficulty string, votes []storage.CallVote, until time.Time, loc *time.Location) string {
+	var b strings.Builder
+	b.WriteString(callHeader(difficulty))
+	fmt.Fprintf(&b, "\nСтартуем, когда все в деле · до %s\n", until.In(loc).Format("15:04"))
+	for _, v := range votes {
+		mark := "⏳"
+		if v.Answer == "yes" {
+			mark = "✅"
+		}
+		fmt.Fprintf(&b, "\n%s %s", mark, mention(v.Player))
+	}
+	return b.String()
+}
+
+// callNames lists the call's members by name.
+func callNames(votes []storage.CallVote) string {
+	names := make([]string, len(votes))
+	for i, v := range votes {
+		names[i] = esc(v.Player.Name)
+	}
+	return strings.Join(names, ", ")
+}
+
+// callStartingText shows while the room of a ready call is being made.
+func callStartingText(difficulty string, votes []storage.CallVote) string {
+	return callHeader(difficulty) + "\n✅ " + callNames(votes) + "\nСоздаю комнату…"
+}
+
+// callStartedText is what a call becomes once its game card is out.
+func callStartedText(difficulty string, votes []storage.CallVote) string {
+	return callHeader(difficulty) + "\n✅ " + callNames(votes) + " · комната ниже"
+}
+
+// callDeclinedText closes a call a member said no to.
+func callDeclinedText(difficulty string, who storage.Player) string {
+	return callHeader(difficulty) + "\n" + esc(who.Name) + ": не сейчас · сбор закрыт"
+}
+
+// callCancelledText closes a call its caller took back.
+func callCancelledText(difficulty string) string {
+	return callHeader(difficulty) + "\nСбор отменён"
+}
+
+// callExpiredText closes a call nobody finished in time, naming who it waited for.
+func callExpiredText(difficulty string, waiting []storage.Player) string {
+	h := "⏳ <b>Сбор не собрался</b>"
+	if difficulty != "" {
+		h += " · " + titleCase(difficulty)
+	}
+	names := make([]string, len(waiting))
+	for i, p := range waiting {
+		names[i] = esc(p.Name)
+	}
+	if len(names) == 0 {
+		return h
+	}
+	return h + "\nЖдали: " + strings.Join(names, ", ")
+}
+
+// mentions joins the players as pinging mentions.
+func mentions(players []storage.Player) string {
+	ms := make([]string, len(players))
+	for i, p := range players {
+		ms[i] = mention(p)
+	}
+	return strings.Join(ms, " ")
+}

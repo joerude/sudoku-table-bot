@@ -32,6 +32,7 @@ func (b *Bot) runReminders() {
 		{"remindBackup", b.remindBackup},
 		{"closeExpiredSeasons", b.closeExpiredSeasons},
 		{"expireStaleDuels", b.expireStaleDuels},
+		{"expireCalls", b.expireCalls},
 		{"expireStaleSeriesGames", b.expireStaleSeriesGames},
 		{"abandonStaleSeries", b.abandonStaleSeries},
 		{"remindMeets", b.remindMeets},

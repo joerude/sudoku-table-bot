@@ -122,3 +122,28 @@ CREATE TABLE IF NOT EXISTS bot_state (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+
+-- A call to play (/invite): everybody active at the moment of the call has to
+-- answer «Играю» before the bot opens a room. game_call_votes holds that
+-- snapshot of members, answer '' (not yet) | 'yes' | 'no', in call order.
+CREATE TABLE IF NOT EXISTS game_calls (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    chat_id    INTEGER NOT NULL,
+    created_by INTEGER NOT NULL,                       -- player id
+    difficulty TEXT    NOT NULL,
+    mode       TEXT    NOT NULL,
+    msg_id     INTEGER,
+    status     TEXT    NOT NULL DEFAULT 'open',        -- open | started | declined | cancelled | expired
+    game_id    INTEGER,
+    created_at TEXT    NOT NULL DEFAULT (datetime('now')),
+    expires_at TEXT    NOT NULL                        -- UTC "2006-01-02 15:04:05"
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_one_open_call ON game_calls(chat_id) WHERE status='open';
+
+CREATE TABLE IF NOT EXISTS game_call_votes (
+    call_id   INTEGER NOT NULL,
+    player_id INTEGER NOT NULL,
+    answer    TEXT    NOT NULL DEFAULT '',
+    PRIMARY KEY (call_id, player_id)
+);

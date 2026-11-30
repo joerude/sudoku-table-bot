@@ -4,31 +4,21 @@ import (
 	tele "gopkg.in/telebot.v3"
 )
 
-// onInvite opens a room and pings everyone to join, with an RSVP roster button.
+// onInvite calls everyone to play (call.go): the room is made once all said yes.
 func (b *Bot) onInvite(c tele.Context) error {
 	difficulty, mode := parseNewGameArgs(c.Args())
 	return b.startInvite(c, difficulty, mode)
 }
 
-// startInvite runs the invite flow for an explicit difficulty/mode, so both
-// /invite and the pending-conflict continuation can use it.
+// startInvite runs the call for an explicit difficulty/mode, so both /invite
+// and the pending-conflict continuation can use it.
 func (b *Bot) startInvite(c tele.Context, difficulty, mode string) error {
-	room, err := b.createGameRoom(c, difficulty, mode, "inv:"+difficulty+":"+mode)
-	if err != nil {
-		return b.fail(c, "onInvite", err)
-	}
-	if room == nil {
-		return nil // a guard already replied
-	}
-	players, err := b.st.ListPlayers(c.Chat().ID)
-	if err != nil {
-		return b.fail(c, "onInvite.players", err)
-	}
-	return b.publishCard(room, c.Chat().ID, cardKindInvite,
-		inviteText(difficulty, room.code, players, nil), inviteKeyboard(room.gameID, 0))
+	_, err := b.startCall(c, difficulty, mode)
+	return err
 }
 
-// onJoinIn toggles the presser's RSVP and refreshes the roster in place.
+// onJoinIn toggles the presser's RSVP and refreshes the roster in place. Only
+// invite cards posted before calls to play still carry this button.
 func (b *Bot) onJoinIn(c tele.Context) error {
 	gameID := parseID(c.Data())
 	game, err := b.st.GameByID(gameID)

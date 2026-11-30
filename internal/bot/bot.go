@@ -195,6 +195,9 @@ func (b *Bot) routes() {
 	b.tb.Handle(&tele.Btn{Unique: cbRematch}, b.onRematch)
 	b.tb.Handle("/invite", b.onInvite)
 	b.tb.Handle(&tele.Btn{Unique: cbJoinIn}, b.onJoinIn)
+	b.tb.Handle(&tele.Btn{Unique: cbCallYes}, b.onCallYes)
+	b.tb.Handle(&tele.Btn{Unique: cbCallNo}, b.onCallNo)
+	b.tb.Handle(&tele.Btn{Unique: cbCallAgain}, b.onCallAgain)
 
 	b.tb.Handle("/learn", b.onLearn)
 	b.tb.Handle(&tele.Btn{Unique: cbLearnRoot}, b.onLearnRoot)
