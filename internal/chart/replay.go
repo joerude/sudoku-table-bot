@@ -44,28 +44,36 @@ func RenderReplay(r Replay) ([]byte, error) {
 	xMax := maxLen(r.Series)
 
 	c := newCanvas(replayW, replayH)
-	c.text(fs.bold(34), 40, 56, inkMain, r.Title)
+	c.rect(0, 0, replayW, 6, accentPrimary)
+	c.text(fs.bold(34), 32, 56, inkHeading, r.Title)
 	if r.Tag != "" {
-		c.textRight(fs.regular(24), replayW-40, 54, inkMuted, r.Tag)
+		c.pillRight(fs.bold(20), replayW-32, 52, 14, 6, pillBg, pillBorder, inkHeading, r.Tag)
 	}
 	if r.Meta != "" {
-		c.text(fs.regular(24), 40, 94, inkMuted, r.Meta)
+		c.text(fs.regular(22), 32, 94, inkMuted, r.Meta)
 	}
 	if h := drawable(fontBd, r.Highlight); h != "" {
-		c.textRight(fs.bold(22), replayW-40, 94, slot(0), clip(h, 48))
+		c.pillRight(fs.bold(20), replayW-32, 94, 14, 5, pillAmberBg, accentAmber, pillAmberInk, clip(h, 44))
 	}
-	bottom := float64(replayH - 76)
+
+	cardBottom := float64(replayH - 22)
 	if q := drawable(fontRegular, r.Quote); q != "" {
 		q = "«" + q + "»"
 		if by := drawable(fontRegular, r.By); by != "" {
 			q += " · " + by
 		}
-		c.text(fs.regular(24), 40, replayH-28, inkMuted, clip(q, quoteRunes))
-		bottom -= 40
+		cardBottom = float64(replayH - 74)
+		c.cardTinted(24, cardBottom+12, replayW-24, replayH-18, 12, pillBg, pillBorder)
+		c.text(fs.regular(22), 44, replayH-32, inkHeading, clip(q, quoteRunes))
 	}
 
-	plot := box{l: 84, t: 156, r: replayW - replayTableW - 40, b: bottom}
-	c.text(fs.regular(22), 40, plot.t-30, inkMuted, "клетки")
+	standL := float64(replayW - replayTableW - 16)
+	plotCardR := standL - 16
+	c.card(24, 124, plotCardR, cardBottom, 16)
+	c.card(standL, 124, replayW-24, cardBottom, 16)
+
+	plot := box{l: 92, t: 176, r: plotCardR - 28, b: cardBottom - 62}
+	c.text(fs.bold(18), 44, plot.t-22, inkMuted, "КЛЕТКИ")
 	drawLines(c, fs, plot, lineSpec{
 		series:   r.Series,
 		xMax:     xMax,
@@ -77,26 +85,39 @@ func RenderReplay(r Replay) ([]byte, error) {
 		xStep:    niceStep(xMax/perMin, 8) * perMin,
 		xFmt:     func(x int) string { return itoa(x / perMin) },
 	})
-	drawStanding(c, fs, replayW-replayTableW, plot.t+12, replayW-40, r.Rows)
+	drawStanding(c, fs, standL+20, 164, replayW-44, r.Rows)
 	return c.png()
 }
 
-// drawStanding lists the rows from (x, y) to right: place, colour dot, name
-// and value.
+// drawStanding lists the rows inside the right standing card: header, medal
+// rank badge, colour dot, name and value.
 func drawStanding(c *canvas, fs *faces, x, y, right float64, rows []ReplayRow) {
-	place, name, value := fs.bold(26), fs.bold(26), fs.regular(26)
-	for _, row := range rows {
+	c.text(fs.bold(18), x, y, inkMuted, "ИТОГ")
+	c.hline(x, right, y+14, 1.5, dividerColor)
+	y += 52
+	place, name, value := fs.bold(20), fs.bold(24), fs.bold(24)
+	for i, row := range rows {
 		if row.Place > 0 {
-			c.textRight(place, x+20, y, inkMuted, itoa(row.Place))
+			badgeFill := dividerColor
+			badgeInk := inkMuted
+			if row.Place <= len(medals) {
+				badgeFill = medals[row.Place-1]
+				badgeInk = medalInk[row.Place-1]
+			}
+			c.disc(x+14, y-8, 14, badgeFill)
+			c.textCenter(place, x+14, y-1, badgeInk, itoa(row.Place))
 		}
-		c.disc(x+40, y-9, 9, slot(row.Slot))
+		c.disc(x+44, y-8, 7, slot(row.Slot))
 		c.textRight(value, right, y, inkMain, row.Value)
-		room := right - measure(value, row.Value) - 16 - (x + 58)
+		room := right - measure(value, row.Value) - 14 - (x + 60)
 		n := drawable(fontBd, row.Name)
 		for k := 12; k > 1 && measure(name, n) > room; k-- {
 			n = clip(n, k)
 		}
-		c.text(name, x+58, y, inkMain, n)
-		y += 48
+		c.text(name, x+60, y, inkMain, n)
+		if i < len(rows)-1 {
+			c.hline(x, right, y+18, 1, dividerColor)
+		}
+		y += 54
 	}
 }

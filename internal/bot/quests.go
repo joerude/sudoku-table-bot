@@ -151,7 +151,7 @@ func questsText(quests []domain.QuestProgress, now, resetAt time.Time, loc *time
 	if doneCount == len(quests) && len(quests) > 0 {
 		b.WriteString("🏅 Все три вызова закрыты")
 	} else {
-		fmt.Fprintf(&b, "Выполнено: <b>%d</b> из %d", doneCount, len(quests))
+		fmt.Fprintf(&b, "Выполнено: <b>%d</b> из %d · %s", doneCount, len(quests), progressBar(doneCount, len(quests)))
 	}
 	if days := domain.SeasonDaysLeft(resetAt, now, loc); days > 0 {
 		fmt.Fprintf(&b, " · обновление через %d %s", days, daysWord(days))

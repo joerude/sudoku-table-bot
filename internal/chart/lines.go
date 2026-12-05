@@ -77,11 +77,16 @@ func drawLines(c *canvas, fs *faces, p box, sp lineSpec) {
 	capped := sp.capGoal && sp.goal > 0 && hi == sp.goal
 	for v := lo; v <= hi; v += step {
 		y := yOf(v)
-		c.hline(p.l, p.r, y, 1.5, gridColor)
+		w := 1.2
+		col := gridColor
+		if v == lo {
+			w, col = 2.0, dividerColor
+		}
+		c.hline(p.l, p.r, y, w, col)
 		if capped && yOf(v)-yOf(sp.goal) < 30 {
 			continue // the goal's own label sits there
 		}
-		c.textRight(tick, p.l-12, y+7, inkMuted, fmt.Sprint(v))
+		c.textRight(tick, p.l-14, y+7, inkMuted, fmt.Sprint(v))
 	}
 	xStep := sp.xStep
 	if xStep <= 0 {
@@ -101,10 +106,35 @@ func drawLines(c *canvas, fs *faces, p box, sp lineSpec) {
 		y := yOf(sp.goal)
 		c.dashed(p.l, p.r, y, 2, goalColor)
 		if capped {
-			c.textRight(fs.bold(tickSize(sp)), p.l-12, y+7, inkMain, fmt.Sprint(sp.goal))
-		} else {
-			c.textRight(tick, p.r-4, y-10, inkMuted, sp.goalLbl)
+			c.textRight(fs.bold(tickSize(sp)), p.l-14, y+7, inkHeading, fmt.Sprint(sp.goal))
+		} else if sp.goalLbl != "" {
+			c.pillRight(fs.bold(max(tickSize(sp)-2, 16)), p.r-4, y-12, 10, 4, pillBg, pillBorder, inkHeading, sp.goalLbl)
 		}
+	}
+
+	// Subtle area tint under the leading series adds visual depth without
+	// crowding multi-player comparisons.
+	leadIdx, leadVal := -1, math.MinInt
+	for i, s := range sp.series {
+		if len(s.Points) > 0 && s.last() > leadVal {
+			leadIdx, leadVal = i, s.last()
+		}
+	}
+	if leadIdx >= 0 {
+		s := sp.series[leadIdx]
+		xs := make([]float64, 0, len(s.Points)+1)
+		ys := make([]float64, 0, len(s.Points)+1)
+		xs = append(xs, xOf(s.Offset))
+		ys = append(ys, yOf(s.Base))
+		for j, v := range s.Points {
+			x, y := xOf(s.Offset+j+1), yOf(v)
+			if j == len(s.Points)-1 && s.Last > 0 {
+				x = p.l + (p.r-p.l)*(float64(s.Offset)+s.Last)/float64(max(sp.xMax, 1))
+			}
+			xs = append(xs, x)
+			ys = append(ys, y)
+		}
+		c.areaUnder(xs, ys, p.b, slot(leadIdx), 0.11)
 	}
 
 	type end struct {
@@ -124,7 +154,7 @@ func drawLines(c *canvas, fs *faces, p box, sp lineSpec) {
 			c.line(px, py, x, y, lw, col)
 			px, py = x, y
 		}
-		c.disc(px, py, dot+3, surface)
+		c.disc(px, py, dot+3, cardBg)
 		c.disc(px, py, dot, col)
 		lbl := s.Label
 		if lbl == "" {
@@ -154,9 +184,10 @@ func drawLines(c *canvas, fs *faces, p box, sp lineSpec) {
 	}
 	for _, e := range ends {
 		if math.Abs(e.labelY-e.y) > 3 {
-			c.line(p.r+dot+2, e.y, p.r+20, e.labelY, 2, e.col)
+			c.line(p.r+dot+2, e.y, p.r+18, e.labelY, 2, e.col)
 		}
-		c.text(label, p.r+24, e.labelY+8, inkMain, e.lbl)
+		c.disc(p.r+24, e.labelY, 5.5, e.col)
+		c.text(label, p.r+36, e.labelY+8, inkMain, e.lbl)
 	}
 }
 
@@ -203,13 +234,21 @@ func ceilTo(v, step int) int {
 	return (v + step - 1) / step * step
 }
 
-// drawLegend draws a swatch and name per series in one row from (x, y).
+// drawLegend draws rounded swatch pills per series in one row from (x, y).
 func drawLegend(c *canvas, fs *faces, x, y float64, series []Series) {
-	f := fs.regular(22)
+	f := fs.bold(20)
+	asc := float64(f.Metrics().Ascent.Ceil()) / ss
+	desc := float64(f.Metrics().Descent.Ceil()) / ss
 	for i, s := range series {
 		name := clip(s.Name, 12)
-		c.line(x, y-8, x+30, y-8, 5, slot(i))
-		c.text(f, x+40, y, inkMain, name)
-		x += 40 + measure(f, name) + 34
+		tw := measure(f, name)
+		w := 14 + 14 + 10 + tw + 14
+		top, bot := y-asc-6, y+desc+6
+		r := (bot - top) / 2
+		c.roundRect(x, top, x+w, bot, r, cardBorder)
+		c.roundRect(x+1, top+1, x+w-1, bot-1, math.Max(0, r-1), cardBg)
+		c.disc(x+19, (top+bot)/2, 6, slot(i))
+		c.text(f, x+34, y, inkMain, name)
+		x += w + 12
 	}
 }

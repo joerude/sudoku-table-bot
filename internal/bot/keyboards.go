@@ -444,7 +444,7 @@ func playMenuKeyboard() *tele.ReplyMarkup {
 func playDiffKeyboard() *tele.ReplyMarkup {
 	m := &tele.ReplyMarkup{}
 	m.Inline(
-		m.Row(m.Data("🟡 Medium (обычная)", cbPlayDiff, "medium")),
+		m.Row(styled(m.Data("🟡 Medium (обычная)", cbPlayDiff, "medium"), styleSuccess)),
 		m.Row(
 			m.Data("🟢 Easy", cbPlayDiff, "easy"),
 			m.Data("🔴 Hard", cbPlayDiff, "hard"),

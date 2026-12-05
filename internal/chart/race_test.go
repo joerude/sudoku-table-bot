@@ -153,10 +153,39 @@ func TestRenderReplay(t *testing.T) {
 	save(t, "replay", b)
 
 	r.Quote, r.By = "Нагнул тебя брат 🔥", "mister"
+	r.Highlight = "Камбэк: mister (-14 клеток)"
 	if b, err = RenderReplay(r); err != nil {
 		t.Fatal(err)
 	}
 	save(t, "replay-quote", b)
+}
+
+func TestDesignSystemContrastWCAG(t *testing.T) {
+	pairs := []struct {
+		name    string
+		fg, bg  color.RGBA
+		minWant float64
+	}{
+		{"inkMain on cardBg", inkMain, cardBg, 4.5},
+		{"inkMain on surface", inkMain, surface, 4.5},
+		{"inkHeading on cardBg", inkHeading, cardBg, 4.5},
+		{"inkHeading on pillBg", inkHeading, pillBg, 4.5},
+		{"inkMuted on cardBg", inkMuted, cardBg, 4.5},
+		{"inkMuted on surface", inkMuted, surface, 4.5},
+		{"pillAmberInk on pillAmberBg", pillAmberInk, pillAmberBg, 4.5},
+		{"gold medal numeral", medalInk[0], medals[0], 4.5},
+		{"silver medal numeral", medalInk[1], medals[1], 4.5},
+		{"bronze medal numeral", medalInk[2], medals[2], 4.5},
+		{"calendar ramp 1", inkMain, dayRamp[0], 4.5},
+		{"calendar ramp 2", inkMain, dayRamp[1], 4.5},
+		{"calendar ramp 3", white, dayRamp[2], 4.5},
+		{"calendar ramp 4", white, dayRamp[3], 4.5},
+	}
+	for _, p := range pairs {
+		if got := contrastRatio(p.fg, p.bg); got < p.minWant {
+			t.Errorf("%s contrast = %.2f, want >= %.1f", p.name, got, p.minWant)
+		}
+	}
 }
 
 func TestDrawable(t *testing.T) {

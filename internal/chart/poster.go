@@ -32,8 +32,11 @@ type Award struct {
 
 const posterW = 1080
 
-// Medal fills for places 1-3; lower places get the grid colour.
-var medals = []color.RGBA{rgb(0xd9a400), rgb(0x9c9c9c), rgb(0xb5743a)}
+// Medal fills and numeral inks for places 1-3 (all pairs >= 4.5:1 WCAG AA).
+var (
+	medals   = []color.RGBA{rgb(0xf59e0b), rgb(0xcbd5e1), rgb(0xb45309)}
+	medalInk = []color.RGBA{inkMain, inkMain, white}
+)
 
 // RenderPoster draws p as a PNG; its height follows the table and awards.
 func RenderPoster(p Poster) ([]byte, error) {
@@ -41,45 +44,60 @@ func RenderPoster(p Poster) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	const rowH, awardH = 66.0, 52.0
-	tableTop := 300.0
-	insetTop := tableTop + rowH*float64(len(p.Standings)) + 60
-	insetB := insetTop + 330
-	awardsTop := insetB + 110
-	h := int(awardsTop + awardH*float64(len(p.Awards)) + 90)
+	const rowH, awardH = 68.0, 54.0
+	heroTop, heroBot := 36.0, 268.0
+	tableCardTop := heroBot + 24
+	tableTop := tableCardTop + 20
+	tableCardBot := tableTop + rowH*float64(len(p.Standings)) + 16
+	insetCardTop := tableCardBot + 24
+	insetTop := insetCardTop + 44
+	insetB := insetTop + 310
+	insetCardBot := insetB + 64
+	awardsCardTop := insetCardBot + 24
+	awardsTop := awardsCardTop + 44
+	h := int(insetCardBot + 80)
 	if len(p.Awards) > 0 {
-		h += 50
+		h = int(awardsTop + 18 + awardH*float64(len(p.Awards)) + 84)
 	}
 
 	c := newCanvas(posterW, h)
-	c.rect(0, 0, posterW, 10, medals[0])
+	c.rect(0, 0, posterW, 8, medals[0])
 
-	// Header: season, champion, trophy.
-	c.text(fs.bold(26), 60, 92, inkMuted, fmt.Sprintf("СЕЗОН %d", p.Season))
-	c.text(fs.bold(76), 60, 186, inkMain, clip(p.Champion, 16))
-	c.text(fs.regular(28), 60, 236, inkMuted, fmt.Sprintf("чемпион · %d %s", p.Points, pointsWord(p.Points)))
-	trophy(c, posterW-150, 150)
+	// Hero champion card with warm amber highlight tint.
+	heroFill, heroBorder := rgb(0xfffbeb), rgb(0xfde68a)
+	c.cardTinted(40, heroTop, posterW-40, heroBot, 20, heroFill, heroBorder)
+	c.pill(fs.bold(20), 72, heroTop+52, 14, 5, pillAmberBg, medals[0], pillAmberInk, fmt.Sprintf("СЕЗОН %d", p.Season))
+	c.text(fs.bold(72), 72, heroTop+150, inkMain, clip(p.Champion, 16))
+	c.text(fs.bold(26), 72, heroTop+198, pillAmberInk, fmt.Sprintf("чемпион · %d %s", p.Points, pointsWord(p.Points)))
+	trophyOn(c, posterW-156, heroTop+124, heroFill)
 
-	// Final table.
+	// Final standings card.
+	c.card(40, tableCardTop, posterW-40, tableCardBot, 18)
 	for i, r := range p.Standings {
 		y := tableTop + float64(i)*rowH
+		if i%2 == 1 {
+			c.rect(42, y-6, posterW-42, y+rowH-12, rowAltBg)
+		}
 		fill := gridColor
+		numInk := inkMuted
 		if i < len(medals) {
 			fill = medals[i]
+			numInk = medalInk[i]
 		}
-		c.disc(84, y+22, 24, fill)
-		c.textCenter(fs.bold(24), 84, y+31, white, itoa(i+1))
-		c.text(fs.bold(32), 128, y+34, inkMain, clip(r.Name, 18))
-		c.textRight(fs.regular(26), posterW-60, y+33, inkMuted,
+		c.disc(92, y+22, 22, fill)
+		c.textCenter(fs.bold(22), 92, y+30, numInk, itoa(i+1))
+		c.text(fs.bold(30), 134, y+32, inkMain, clip(r.Name, 18))
+		c.textRight(fs.bold(24), posterW-72, y+31, inkMuted,
 			fmt.Sprintf("%d %s · %d поб", r.Points, pointsWord(r.Points), r.Wins))
 		if i < len(p.Standings)-1 {
-			c.hline(60, posterW-60, y+rowH-10, 1.5, gridColor)
+			c.hline(72, posterW-72, y+rowH-12, 1.2, dividerColor)
 		}
 	}
 
-	// The race, small.
-	c.text(fs.bold(26), 60, insetTop, inkMain, "Как шла гонка")
-	drawLines(c, fs, box{l: 110, t: insetTop + 40, r: posterW - 210, b: insetB}, lineSpec{
+	// Inset season race card.
+	c.card(40, insetCardTop, posterW-40, insetCardBot, 18)
+	c.text(fs.bold(22), 72, insetTop, inkHeading, "КАК ШЛА ГОНКА")
+	drawLines(c, fs, box{l: 122, t: insetTop + 34, r: posterW - 224, b: insetB}, lineSpec{
 		series:   p.Race.Series,
 		xMax:     maxLen(p.Race.Series),
 		goal:     p.Race.Target,
@@ -90,26 +108,31 @@ func RenderPoster(p Poster) ([]byte, error) {
 	})
 
 	if len(p.Awards) > 0 {
-		c.text(fs.bold(26), 60, awardsTop, inkMain, "Награды")
+		awardsCardBot := awardsTop + 14 + awardH*float64(len(p.Awards)) + 14
+		c.card(40, awardsCardTop, posterW-40, awardsCardBot, 18)
+		c.text(fs.bold(22), 72, awardsTop, inkHeading, "НАГРАДЫ СЕЗОНА")
 		for i, a := range p.Awards {
-			y := awardsTop + 54 + float64(i)*awardH
-			c.text(fs.regular(26), 60, y, inkMuted, a.Title)
-			c.textRight(fs.bold(26), posterW-60, y, inkMain, a.Value)
+			y := awardsTop + 52 + float64(i)*awardH
+			c.text(fs.regular(24), 72, y, inkMuted, a.Title)
+			c.textRight(fs.bold(24), posterW-72, y, inkMain, a.Value)
+			if i < len(p.Awards)-1 {
+				c.hline(72, posterW-72, y+18, 1.2, dividerColor)
+			}
 		}
 	}
 
 	if p.Footer != "" {
-		c.textCenter(fs.regular(22), posterW/2, float64(h)-36, inkMuted, p.Footer)
+		c.textCenter(fs.regular(20), posterW/2, float64(h)-30, inkMuted, p.Footer)
 	}
 	return c.png()
 }
 
-// trophy draws a simple gold cup centred at (x, y).
-func trophy(c *canvas, x, y float64) {
+// trophyOn draws a simple gold cup centred at (x, y) over bg (for handle cutouts).
+func trophyOn(c *canvas, x, y float64, bg color.RGBA) {
 	gold := medals[0]
 	for _, hx := range []float64{x - 52, x + 52} { // handles
 		c.disc(hx, y-34, 26, gold)
-		c.disc(hx, y-34, 15, surface)
+		c.disc(hx, y-34, 15, bg)
 	}
 	c.rect(x-52, y-74, x+52, y-20, gold) // bowl
 	c.disc(x, y-20, 52, gold)

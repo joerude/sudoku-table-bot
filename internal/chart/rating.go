@@ -18,12 +18,14 @@ func RenderRating(r Rating) ([]byte, error) {
 		return nil, err
 	}
 	c := newCanvas(raceW, raceH)
-	c.text(fs.bold(32), 40, 52, inkMain, r.Title)
+	c.rect(0, 0, raceW, 6, accentPrimary)
+	c.text(fs.bold(32), 40, 54, inkHeading, r.Title)
 	if r.Subtitle != "" {
-		c.text(fs.regular(20), 40, 84, inkMuted, r.Subtitle)
+		c.text(fs.regular(20), 40, 86, inkMuted, r.Subtitle)
 	}
-	drawLegend(c, fs, 40, 124, r.Series)
-	drawLines(c, fs, box{l: 86, t: 172, r: raceW - 220, b: raceH - 72}, lineSpec{
+	drawLegend(c, fs, 40, 126, r.Series)
+	c.card(24, 154, raceW-24, raceH-16, 16)
+	drawLines(c, fs, box{l: 102, t: 186, r: raceW - 228, b: raceH - 82}, lineSpec{
 		series: r.Series,
 		xMax:   r.Games,
 		xTitle: "игры",

@@ -43,11 +43,13 @@ func RenderRace(r Race) ([]byte, error) {
 	if len(r.Winners) > 0 {
 		h += raceStripH
 	}
-	p := box{l: 76, t: 156, r: raceW - 210, b: raceH - 72}
+	p := box{l: 96, t: 174, r: raceW - 220, b: raceH - 82}
 	xMax := maxLen(r.Series)
 	c := newCanvas(raceW, h)
-	c.text(fs.bold(32), 40, 52, inkMain, r.Title)
+	c.rect(0, 0, raceW, 6, accentPrimary)
+	c.text(fs.bold(32), 40, 56, inkHeading, r.Title)
 	drawLegend(c, fs, 40, 102, r.Series)
+	c.card(24, 136, raceW-24, raceH-16, 16)
 	drawWinners(c, fs, p, xMax, r)
 	drawLines(c, fs, p, lineSpec{
 		series:   r.Series,
@@ -67,10 +69,10 @@ func drawWinners(c *canvas, fs *faces, p box, xMax int, r Race) {
 	if len(r.Winners) == 0 || xMax == 0 {
 		return
 	}
-	const top, height = raceH + 4, 16.0
+	const top, height = raceH + 6, 18.0
 	w := (p.r - p.l) / float64(xMax)
-	gap := 2.0
-	if w < 6 { // a long season: cells touch rather than vanish
+	gap := 3.0
+	if w < 7 { // a long season: cells touch rather than vanish
 		gap = 0
 	}
 	for i, win := range r.Winners {
@@ -82,9 +84,13 @@ func drawWinners(c *canvas, fs *faces, p box, xMax int, r Race) {
 			col = slot(win)
 		}
 		x := p.l + w*float64(i)
-		c.rect(x+gap/2, top, x+w-gap/2, top+height, col)
+		if gap > 0 {
+			c.roundRect(x+gap/2, top, x+w-gap/2, top+height, 4, col)
+		} else {
+			c.rect(x, top, x+w, top+height, col)
+		}
 	}
-	c.text(fs.regular(18), p.r+24, top+14, inkMuted, "победитель игры")
+	c.text(fs.bold(17), p.r+24, top+15, inkMuted, "победитель игры")
 }
 
 // maxLen is the x range of series that all start at the origin.

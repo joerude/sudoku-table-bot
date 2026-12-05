@@ -17,8 +17,8 @@ const (
 // boxShade tints every other 3×3 box so the boxes read at a glance; cell lines
 // are a step darker than gridColor so they still show on the tint.
 var (
-	boxShade  = rgb(0xf1f0ec)
-	cellLines = rgb(0xd6d5cf)
+	boxShade  = rgb(0xf1f5f9) // slate-100 alternating 3x3 tint
+	cellLines = rgb(0xcbd5e1) // slate-300 inner cell lines
 )
 
 // RenderBoard draws the grid with its givens, headed by the room code.
@@ -29,13 +29,17 @@ func RenderBoard(b Board) ([]byte, error) {
 	}
 	h := boardHead + boardCell*9 + boardPad
 	c := newCanvas(int(boardW), int(h))
+	c.rect(0, 0, boardW, 6, accentPrimary)
 
-	c.text(fs.bold(52), boardPad, 78, inkMain, b.Code)
+	c.text(fs.bold(50), boardPad, 78, inkHeading, b.Code)
 	if b.Tag != "" {
-		c.textRight(fs.regular(24), boardW-boardPad, 76, inkMuted, b.Tag)
+		c.pillRight(fs.bold(22), boardW-boardPad, 72, 16, 7, pillBg, pillBorder, inkHeading, b.Tag)
 	}
 
 	x0, y0 := boardPad, boardHead
+	end := boardCell * 9
+	c.card(x0-10, y0-10, x0+end+10, y0+end+10, 12)
+	c.rect(x0, y0, x0+end, y0+end, cardBg)
 	for r := 0; r < 9; r++ {
 		for col := 0; col < 9; col++ {
 			if (r/3+col/3)%2 == 1 {
@@ -44,11 +48,10 @@ func RenderBoard(b Board) ([]byte, error) {
 			}
 		}
 	}
-	end := boardCell * 9
 	for i := 0; i <= 9; i++ {
 		w, col := 1.5, cellLines
 		if i%3 == 0 {
-			w, col = 3.5, inkMain
+			w, col = 3.5, inkHeading
 		}
 		p := float64(i) * boardCell
 		c.rect(x0+p-w/2, y0-w/2, x0+p+w/2, y0+end+w/2, col) // vertical
