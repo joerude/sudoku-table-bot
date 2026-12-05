@@ -221,7 +221,21 @@ Telegram-бот для учёта игр лиги в судоку (usdoku.com): 
 - Каждая механика регистрируется в `features` (`features.go`) и проверяется через
   `b.featureOn` (ошибка БД = выкл: сбой делает бота тише, не громче); включается и
   выключается `/settings <key> on|off`. Сейчас: `hook`, `pace`, `meet`, `nudge`, `titles`,
-  `weekpic`, `replay`, `latefinish`, `dnfprogress`, `weekboards`, `seasonpic`, `phrase`, `coop`, `lobby`.
+  `weekpic`, `replay`, `latefinish`, `dnfprogress`, `weekboards`, `seasonpic`, `phrase`, `coop`, `lobby`,
+  `drama`, `stakes`, `quests`.
+- `drama` (`internal/bot/drama.go`, `internal/domain/drama.go`): разбор хода партии из живых
+  срезов watcher'а (`peekReplay` до `takeReplay`): камбэк (отставание ≥8 клеток / ≥15% доски),
+  качели (≥2 смен единоличного лидера), рывок (+14 клеток за минуту) или чистое решение без
+  ошибок на Hard/Extreme Hardcore. Пишется в `bot_events` (`drama_shown`), строка в посте
+  результата (`dramaFooter`) и акцентная подпись в PNG «Ход игры» (`chart.Replay.Highlight`).
+  Плюс мгновенный «Стоп-кран» в `celebrations.go` при прерывании серии от 3 побед.
+- `stakes` (`internal/bot/stakes.go`): строка «На кону» до старта на карточке новой игры и в
+  сборе `/invite` (`call.go`): финал сезона (1–2 победы), корона Elo в пределах партии,
+  охота на серию от 3 побед, обгон в таблице одной победой или 1 чистая доска до звезды `coop`.
+- `quests` (`internal/bot/quests.go`, `internal/domain/quests.go`): 3 детерминированных
+  недельных вызова на ISO-неделю (привычка/команда, мастерство, борьба), вкладка «🎯 Вызовы»
+  в `/stats` и команда `/quests`. Считается чистой функцией по играм недели; закрытые вызовы
+  единожды объявляются в посте результата (`quest_done` в `bot_events`) и в недельном дайджесте.
 - `phrase`: фраза игрока (`players.phrase`, `/phrase`, эфемерная, ставит только сам себе,
   до 60 символов). Жирной строкой 💬 под результатом победы, обычной и дуэли
   (`winnerPhrase`). Читается при рендере, поэтому перерисовка после правки берёт

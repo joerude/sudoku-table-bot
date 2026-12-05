@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	tele "gopkg.in/telebot.v3"
 
@@ -211,6 +212,11 @@ func (b *Bot) liveUpdate(gameID int64, info *usdoku.GameInfo, prog *usdoku.Progr
 		}
 		return nick
 	}, prog)
+	if len(snap.Finishers) == 0 && len(snap.Bars) > 0 && info.Info.StartedAt > 0 {
+		if secs := int(time.Since(usdokuTime(info.Info.StartedAt)).Seconds()); secs >= 10 && secs < 6*3600 {
+			snap.ElapsedSecs = secs
+		}
+	}
 	if len(snap.Finishers) > 0 && len(snap.Solving) > 0 { // the only state that shows the line
 		snap.Coop = b.coopLive(game)
 	}

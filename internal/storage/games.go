@@ -522,6 +522,30 @@ func (s *Store) BoardsSince(chatID, seasonID int64, sinceUTC string) ([]SeasonBo
 	return out, rows.Err()
 }
 
+// PuzzlesBetween returns stored starting grids (game_id -> 81-char puzzle) for
+// all completed non-deleted games in [fromUTC, toUTC), including duels.
+func (s *Store) PuzzlesBetween(chatID int64, fromUTC, toUTC string) (map[int64]string, error) {
+	rows, err := s.db.Query(`
+		SELECT g.id, g.puzzle FROM games g
+		WHERE g.chat_id = ? AND `+sqlCompletedGames+`
+		  AND g.completed_at >= ? AND g.completed_at < ?
+		  AND g.puzzle IS NOT NULL AND g.puzzle <> ''`, chatID, fromUTC, toUTC)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64]string{}
+	for rows.Next() {
+		var id int64
+		var p string
+		if err := rows.Scan(&id, &p); err != nil {
+			return nil, err
+		}
+		out[id] = p
+	}
+	return out, rows.Err()
+}
+
 // Puzzle returns a game's stored starting grid, "" when there is none.
 func (s *Store) Puzzle(gameID int64) (string, error) {
 	var p sql.NullString

@@ -4,15 +4,16 @@ package chart
 // points sit Step seconds apart from each player's start; a finisher's line
 // ends at Open, the others stop where the bot last saw them.
 type Replay struct {
-	Title  string // "Ход игры · QWER"
-	Tag    string // e.g. "Medium · Hardcore"
-	Meta   string // when and how long, e.g. "Пн, 23 ноября · 09:13 · 5 мин 12 с"
-	Open   int    // cells to solve: the finish line
-	Step   int    // seconds per x unit, a divisor of 60
-	Series []Series
-	Rows   []ReplayRow // the standing right of the plot, in place order
-	Quote  string      // the winner's /phrase, drawn under the plot ("" = none)
-	By     string      // the winner's name, after the quote
+	Title     string // "Ход игры · QWER"
+	Tag       string // e.g. "Medium · Hardcore"
+	Meta      string // when and how long, e.g. "Пн, 23 ноября · 09:13 · 5 мин 12 с"
+	Open      int    // cells to solve: the finish line
+	Step      int    // seconds per x unit, a divisor of 60
+	Series    []Series
+	Rows      []ReplayRow // the standing right of the plot, in place order
+	Quote     string      // the winner's /phrase, drawn under the plot ("" = none)
+	By        string      // the winner's name, after the quote
+	Highlight string      // race drama highlight drawn right-aligned on the meta line ("" = none)
 }
 
 // ReplayRow is one line of the standing next to the replay.
@@ -49,6 +50,9 @@ func RenderReplay(r Replay) ([]byte, error) {
 	}
 	if r.Meta != "" {
 		c.text(fs.regular(24), 40, 94, inkMuted, r.Meta)
+	}
+	if h := drawable(fontBd, r.Highlight); h != "" {
+		c.textRight(fs.bold(22), replayW-40, 94, slot(0), clip(h, 48))
 	}
 	bottom := float64(replayH - 76)
 	if q := drawable(fontRegular, r.Quote); q != "" {

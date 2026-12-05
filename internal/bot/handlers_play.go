@@ -1,6 +1,10 @@
 package bot
 
-import tele "gopkg.in/telebot.v3"
+import (
+	"math/rand/v2"
+
+	tele "gopkg.in/telebot.v3"
+)
 
 // onPlay posts the play hub: normal game / duel / invite. An unfinished game
 // blocks the hub up front (createGameRoom would refuse anyway, but only after
@@ -25,10 +29,28 @@ func (b *Bot) onPlayGame(c tele.Context) error {
 	return c.Edit("🧩 <b>Сложность?</b>", playDiffKeyboard())
 }
 
+// pickRandomDifficulty rolls a weighted difficulty for the /play roulette:
+// 15% easy, 40% medium, 35% hard, 10% extreme.
+func pickRandomDifficulty() string {
+	r := rand.IntN(100)
+	switch {
+	case r < 15:
+		return "easy"
+	case r < 55:
+		return "medium"
+	case r < 90:
+		return "hard"
+	default:
+		return "extreme"
+	}
+}
+
 // onPlayDiff creates a normal game at the chosen difficulty (default mode).
 func (b *Bot) onPlayDiff(c tele.Context) error {
 	diff := c.Data()
-	if !validDifficulty[diff] {
+	if diff == "random" {
+		diff = pickRandomDifficulty()
+	} else if !validDifficulty[diff] {
 		diff = "medium"
 	}
 	err := b.startNewGame(c, diff, "hardcore")

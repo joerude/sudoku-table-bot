@@ -454,6 +454,11 @@ func (b *Bot) gameCardText(chatID int64, difficulty, mode, code string) string {
 				esc(strings.Join(missing, ", ")))
 		}
 	}
+	if code != "" {
+		if stakes := b.preGameStakes(chatID, true); stakes != "" {
+			text += "\n\n" + stakes
+		}
+	}
 	return text
 }
 
@@ -1135,7 +1140,7 @@ func (b *Bot) resultFooters(game *storage.Game) string {
 // resultFootersAt is resultFooters as of now (the shared-goal line depends on
 // the clock while the late-finish window runs).
 func (b *Bot) resultFootersAt(game *storage.Game, now time.Time) string {
-	return b.ratingFooter(game) + b.boardFooter(game) + b.coopFooterAt(game, now) + b.hookFooter(game)
+	return b.ratingFooter(game) + b.dramaFooter(game) + b.boardFooter(game) + b.coopFooterAt(game, now) + b.questFooter(game) + b.hookFooter(game)
 }
 
 // ratingFooter computes the rating impact of the just-recorded game and renders

@@ -459,8 +459,8 @@ func TestStatsKeyboardMarksActive(t *testing.T) {
 	for _, row := range m.InlineKeyboard {
 		flat = append(flat, row...)
 	}
-	if len(flat) != 7 {
-		t.Fatalf("want 7 tab buttons, got %d", len(flat))
+	if len(flat) != 8 {
+		t.Fatalf("want 8 tab buttons, got %d", len(flat))
 	}
 	ids := map[string]string{} // data -> text
 	for _, btn := range flat {
@@ -469,7 +469,7 @@ func TestStatsKeyboardMarksActive(t *testing.T) {
 		}
 		ids[btn.Data] = btn.Text
 	}
-	for _, want := range []string{"table", "me", "speed", "duels", "history", "rating", "activity"} {
+	for _, want := range []string{"table", "me", "speed", "duels", "history", "rating", "activity", "quests"} {
 		if _, ok := ids[want]; !ok {
 			t.Errorf("missing tab %q", want)
 		}
@@ -492,7 +492,7 @@ func TestPlayDiffKeyboardOffersAllDifficulties(t *testing.T) {
 			}
 		}
 	}
-	for _, want := range []string{"easy", "medium", "hard", "extreme"} {
+	for _, want := range []string{"easy", "medium", "hard", "extreme", "random"} {
 		if !got[want] {
 			t.Errorf("playDiffKeyboard missing difficulty %q", want)
 		}

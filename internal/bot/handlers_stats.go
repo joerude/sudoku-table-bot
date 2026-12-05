@@ -484,7 +484,13 @@ func (b *Bot) statsView(c tele.Context, tab string) (string, *tele.ReplyMarkup, 
 		if err != nil {
 			return "", nil, err
 		}
-		kb := b.withProfileRows(statsKeyboard("me", nil, season.Number), chatID, shownID)
+		var viewerID int64
+		if sender := realSender(c); sender != nil {
+			if p, perr := b.st.PlayerByTg(chatID, sender.ID); perr == nil && p != nil {
+				viewerID = p.ID
+			}
+		}
+		kb := b.withProfileRows(statsKeyboard("me", nil, season.Number), chatID, shownID, viewerID)
 		return clipText(text, tgMaxText), kb, nil
 	}
 	var text string
@@ -537,6 +543,19 @@ func (b *Bot) statsView(c tele.Context, tab string) (string, *tele.ReplyMarkup, 
 			return "", nil, e
 		}
 		text = activityText(init, time.Now(), loadLoc(b.chatTZ(chatID)))
+	case "quests":
+		now := time.Now()
+		enabled := b.featureOn(chatID, featQuests)
+		var quests []domain.QuestProgress
+		var resetAt time.Time
+		if enabled {
+			var qe error
+			quests, _, resetAt, qe = b.weekQuests(chatID, now)
+			if qe != nil {
+				return "", nil, qe
+			}
+		}
+		text = questsText(quests, now, resetAt, loadLoc(b.chatTZ(chatID)), enabled)
 	default:
 		tab = "table"
 		standings, e := b.st.Standings(chatID, season.ID)

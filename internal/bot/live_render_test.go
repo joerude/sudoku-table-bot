@@ -224,4 +224,11 @@ func TestLiveSectionTextBarsBeforeAndAfterFirstFinish(t *testing.T) {
 			t.Errorf("missing %q in %q", want, got)
 		}
 	}
+	timed := liveSectionText(liveSnapshot{
+		Joined: []string{"Боб"}, Solving: []string{"Боб"},
+		Bars: []liveBar{{"Боб", 20}}, Open: 54, ElapsedSecs: 185,
+	})
+	if !strings.Contains(timed, "🧩 <b>Решают · 3:05</b>") {
+		t.Errorf("elapsed clock missing in %q", timed)
+	}
 }

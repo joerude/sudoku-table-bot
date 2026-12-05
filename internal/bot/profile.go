@@ -178,8 +178,9 @@ func profileRows(players []storage.Player, shownID int64) []tele.Row {
 	return rows
 }
 
-// withProfileRows appends the name buttons to the stats hub keyboard.
-func (b *Bot) withProfileRows(kb *tele.ReplyMarkup, chatID, shownID int64) *tele.ReplyMarkup {
+// withProfileRows appends the name buttons to the stats hub keyboard, plus a
+// quick duel button when viewing someone else's profile.
+func (b *Bot) withProfileRows(kb *tele.ReplyMarkup, chatID, shownID, viewerID int64) *tele.ReplyMarkup {
 	players, err := b.st.ListPlayers(chatID)
 	if err != nil {
 		log.Printf("withProfileRows: %v", err) // the hub still works, just without the names
@@ -189,7 +190,58 @@ func (b *Bot) withProfileRows(kb *tele.ReplyMarkup, chatID, shownID int64) *tele
 		return kb
 	}
 	names := &tele.ReplyMarkup{}
-	names.Inline(profileRows(players, shownID)...)
+	rows := profileRows(players, shownID)
+	if shownID != 0 && shownID != viewerID {
+		rows = append(rows, names.Row(styled(names.Data("⚔️ Вызвать на дуэль", cbProfileDuel, gid(shownID)), stylePrimary)))
+	}
+	names.Inline(rows...)
 	kb.InlineKeyboard = append(kb.InlineKeyboard, names.InlineKeyboard...)
 	return kb
+}
+
+// onProfileDuel opens the duel format chooser directly against the player whose
+// profile is being viewed, leaving the /stats message intact.
+func (b *Bot) onProfileDuel(c tele.Context) error {
+	if _, err := b.ensure(c); err != nil {
+		return b.fail(c, "onProfileDuel.ensure", err)
+	}
+	targetID := parseID(c.Data())
+	if targetID == 0 {
+		return c.Respond(&tele.CallbackResponse{Text: "Игрок не найден"})
+	}
+	chatID := c.Chat().ID
+	if !b.enoughPlayers(c, chatID) {
+		return c.Respond()
+	}
+	pending, err := b.st.ActivePendingGame(chatID)
+	if err != nil {
+		return b.fail(c, "onProfileDuel.pending", err)
+	}
+	if pending != nil {
+		_ = c.Respond()
+		return b.pendingConflict(c, pending, "duel:medium")
+	}
+	me := realSender(c)
+	if me == nil {
+		return c.Respond(&tele.CallbackResponse{Text: "Не вижу кто ты"})
+	}
+	caller, err := b.st.PlayerByTg(chatID, me.ID)
+	if err != nil {
+		return b.fail(c, "onProfileDuel.caller", err)
+	}
+	if caller == nil {
+		return c.Respond(&tele.CallbackResponse{Text: guardJoinFirst})
+	}
+	if caller.ID == targetID {
+		return c.Respond(&tele.CallbackResponse{Text: "Нельзя вызвать самого себя"})
+	}
+	target, err := b.st.PlayerByID(targetID)
+	if err != nil {
+		return b.fail(c, "onProfileDuel.target", err)
+	}
+	if target == nil || target.ChatID != chatID {
+		return c.Respond(&tele.CallbackResponse{Text: "Игрок не найден"})
+	}
+	_ = c.Respond()
+	return c.Send(duelFormatText(target.Name), duelFormatKeyboard("medium", target.ID, me.ID))
 }

@@ -60,10 +60,11 @@ const (
 
 	cbClaimNick = "claim" // payload: "<gameID>:<usdokuNick>" — bind nick to tapper
 
-	cbPlayGame   = "pgame" // no payload — opens difficulty chooser
-	cbPlayDuel   = "pduel" // no payload — routes to duel flow
-	cbPlayInvite = "pinv"  // no payload — routes to invite flow
-	cbPlayDiff   = "pdiff" // payload: "<difficulty>" — creates a normal game
+	cbPlayGame    = "pgame"  // no payload — opens difficulty chooser
+	cbPlayDuel    = "pduel"  // no payload — routes to duel flow
+	cbPlayInvite  = "pinv"   // no payload — routes to invite flow
+	cbPlayDiff    = "pdiff"  // payload: "<difficulty>" or "random" — creates a normal game
+	cbProfileDuel = "pduelp" // payload: "<targetPlayerID>" — 1-tap duel from opponent's profile
 
 	cbLearnRoot = "lroot" // no payload — back to the tier chooser
 	cbLearnTier = "ltier" // payload: "<tier>" — lists that tier's techniques
@@ -416,9 +417,10 @@ var statsTabs = []struct{ id, label string }{
 	{"history", "📜 История"},
 	{"rating", "📈 Рейтинг"},
 	{"activity", "📣 Актив"},
+	{"quests", "🎯 Вызовы"},
 }
 
-// statsTabsPerRow keeps tab labels whole on a phone: 7 tabs make rows of 3, 3, 1.
+// statsTabsPerRow keeps tab labels whole on a phone: 8 tabs make rows of 3, 3, 2.
 const statsTabsPerRow = 3
 
 // recentSeasonButtons is how many season buttons sit under the Table tab; the
@@ -448,6 +450,7 @@ func playDiffKeyboard() *tele.ReplyMarkup {
 			m.Data("🔴 Hard", cbPlayDiff, "hard"),
 			m.Data("💀 Extreme", cbPlayDiff, "extreme"),
 		),
+		m.Row(m.Data("🎲 Случайная сложность", cbPlayDiff, "random")),
 	)
 	return m
 }

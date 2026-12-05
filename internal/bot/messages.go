@@ -34,7 +34,7 @@ const helpText = `🧩 <b>Sudoku League</b> - учёт ваших игр в су
 /code &lt;КОД&gt; - привязать вручную созданную usdoku-комнату к игре
 /newgame, /duel, /invite - то же, что /play, но командой
 /duel bo3, /duel bo5 - серия до 2 или до 3 побед
-/status, /me, /speed, /duels, /history - то же, что вкладки /stats
+/status, /me, /speed, /duels, /history, /quests - то же, что вкладки /stats
 /season [N] - сводка сезона, в том числе архивного
 /board [КОД] - стартовая доска последней игры или комнаты по коду
 /weekly - итоги недели сейчас
@@ -415,6 +415,12 @@ func personalBestLine(name, difficulty string, secs, prevSecs int) string {
 // winStreakLine hypes an ongoing win streak.
 func winStreakLine(name string, n int) string {
 	return fmt.Sprintf("🔥 <b>%s</b>: %d побед подряд", esc(name), n)
+}
+
+// streakBreakerLine celebrates snapping another player's active win streak.
+func streakBreakerLine(breaker, victim string, n int) string {
+	return fmt.Sprintf("🧯 Стоп-кран: <b>%s</b> · прервана серия <b>%s</b> (%d %s)",
+		esc(breaker), esc(victim), n, plural(n, "победа", "победы", "побед"))
 }
 
 // Milestone thresholds. The 100-game and 50-win marks are covered by the 🎯/💯

@@ -16,13 +16,14 @@ type liveFinisher struct {
 
 // liveSnapshot is the in-progress state of a usdoku room, names resolved.
 type liveSnapshot struct {
-	Joined    []string // everyone in the room, in usdoku's order
-	Finishers []liveFinisher
-	Solving   []string  // joined, not finished yet
-	Bars      []liveBar // progress of the solving ones, most solved first; nil = unknown
-	Open      int       // cells to solve, the bars' 100%
-	Coop      string    // shared-goal line, prebuilt by the caller; "" = none
-	Waiting   string    // lobby line under «В комнате», prebuilt by the caller; "" = none
+	Joined      []string // everyone in the room, in usdoku's order
+	Finishers   []liveFinisher
+	Solving     []string  // joined, not finished yet
+	Bars        []liveBar // progress of the solving ones, most solved first; nil = unknown
+	Open        int       // cells to solve, the bars' 100%
+	ElapsedSecs int       // elapsed round time in seconds; 0 = unknown/hidden
+	Coop        string    // shared-goal line, prebuilt by the caller; "" = none
+	Waiting     string    // lobby line under «В комнате», prebuilt by the caller; "" = none
 }
 
 // liveBar is one still-solving player's progress on the board.
@@ -65,7 +66,11 @@ func buildLiveSnapshot(info *usdoku.GameInfo, name func(nick string) string, pro
 func liveSectionText(s liveSnapshot) string {
 	if len(s.Finishers) == 0 {
 		if len(s.Bars) > 0 {
-			return "🧩 <b>Решают:</b>\n" + barLines(s)
+			head := "🧩 <b>Решают:</b>\n"
+			if s.ElapsedSecs >= 10 {
+				head = fmt.Sprintf("🧩 <b>Решают · %s</b>\n", fmtDuration(s.ElapsedSecs))
+			}
+			return head + barLines(s)
 		}
 		if len(s.Joined) == 0 {
 			return ""

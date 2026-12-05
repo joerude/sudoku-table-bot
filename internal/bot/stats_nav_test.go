@@ -19,8 +19,8 @@ func flatButtons(m *tele.ReplyMarkup) []tele.InlineButton {
 
 func TestStatsTabsLayoutAndEmoji(t *testing.T) {
 	m := statsKeyboard("table", nil, 1)
-	if len(m.InlineKeyboard) != 5 || len(m.InlineKeyboard[0]) != 3 || len(m.InlineKeyboard[1]) != 3 || len(m.InlineKeyboard[2]) != 1 {
-		t.Fatalf("tab layout: want rows of 3, 3, 1 plus the chart and all-time rows, got %d rows", len(m.InlineKeyboard))
+	if len(m.InlineKeyboard) != 5 || len(m.InlineKeyboard[0]) != 3 || len(m.InlineKeyboard[1]) != 3 || len(m.InlineKeyboard[2]) != 2 {
+		t.Fatalf("tab layout: want rows of 3, 3, 2 plus the chart and all-time rows, got %d rows", len(m.InlineKeyboard))
 	}
 	if pics := m.InlineKeyboard[3]; len(pics) != 2 || pics[0].Unique != cbRaceChart || pics[1].Unique != cbCalendar {
 		t.Errorf("table tab: chart row must hold the race and calendar buttons, got %+v", pics)
@@ -41,6 +41,9 @@ func TestStatsTabsLayoutAndEmoji(t *testing.T) {
 	}
 	if !strings.Contains(text["activity"], "📣") || strings.Contains(text["activity"], "🎯") {
 		t.Errorf("activity tab emoji: %q", text["activity"])
+	}
+	if !strings.Contains(text["quests"], "🎯") {
+		t.Errorf("quests tab missing or wrong emoji: %q", text["quests"])
 	}
 	if !strings.Contains(text["rating"], "Рейтинг") {
 		t.Errorf("rating tab missing: %v", text)

@@ -82,12 +82,23 @@ func (b *Bot) celebrations(game *storage.Game, rows []storage.ResultRow) []strin
 	}
 	pace := b.featureOn(game.ChatID, featPace)
 	best := winnerSolve(rows)
+	winnerName := ""
+	if len(rows) > 0 && rows[0].Rank == 1 {
+		winnerName = rows[0].Name
+	}
 	for _, r := range rows {
 		if r.Rank < 1 {
 			// DNF still counts as a played game, so the career-games
 			// milestone applies; badges and streaks do not.
 			if _, games, _, err := b.st.CareerStats(game.ChatID, r.PlayerID); err == nil && gamesMilestones[games] {
 				lines = append(lines, milestoneGamesLine(r.Name, games))
+			}
+			if winnerName != "" {
+				if ranks, rerr := b.st.RecentRanks(game.ChatID, r.PlayerID); rerr == nil && len(ranks) > 1 {
+					if broken := domain.WinStreak(ranks[1:]); broken >= 3 {
+						lines = append(lines, streakBreakerLine(winnerName, r.Name, broken))
+					}
+				}
 			}
 			continue
 		}
@@ -128,6 +139,11 @@ func (b *Bot) celebrations(game *storage.Game, rows []storage.ResultRow) []strin
 		earned := newBadges(domain.Badges(before), domain.Badges(after))
 		if cur := domain.WinStreak(ranks); r.Rank == 1 && cur >= 3 && !containsBadge(earned, "🔥") {
 			lines = append(lines, winStreakLine(r.Name, cur))
+		}
+		if r.Rank > 1 && winnerName != "" && len(ranks) > 1 {
+			if broken := domain.WinStreak(ranks[1:]); broken >= 3 {
+				lines = append(lines, streakBreakerLine(winnerName, r.Name, broken))
+			}
 		}
 		if len(earned) > 0 {
 			lines = append(lines, badgeLine(r.Name, earned))

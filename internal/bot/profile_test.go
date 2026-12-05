@@ -64,3 +64,29 @@ func TestProfileRowsMarkShownPlayer(t *testing.T) {
 		t.Errorf("long name not clipped: %q", rows[0][2].Text)
 	}
 }
+
+func TestWithProfileRowsShowsDuelButtonOnlyForOpponent(t *testing.T) {
+	st := openTempStore(t)
+	const chat = int64(-7931)
+	st.EnsureChat(chat, 1)
+	a, _, _ := st.RegisterPlayer(chat, 1, "Алиса")
+	bPl, _, _ := st.RegisterPlayer(chat, 2, "Боб")
+	b := &Bot{st: st}
+
+	own := b.withProfileRows(statsKeyboard("me", nil, 1), chat, a.ID, a.ID)
+	for _, btn := range flatButtons(own) {
+		if btn.Unique == cbProfileDuel {
+			t.Errorf("own profile must not show duel button")
+		}
+	}
+	other := b.withProfileRows(statsKeyboard("me", nil, 1), chat, bPl.ID, a.ID)
+	found := false
+	for _, btn := range flatButtons(other) {
+		if btn.Unique == cbProfileDuel && btn.Data == gid(bPl.ID) {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("opponent profile must show quick duel button")
+	}
+}

@@ -51,6 +51,9 @@ type metricsView struct {
 	LateFinishes int            // boards solved after the record (current window)
 	DNFKnown     int            // non-finishes with a known board progress (current window)
 	DNFNear      int            // of them, with at least half of the board solved
+	Drama        int            // race drama highlights (current window)
+	Stakes       int            // pre-game stakes shown (current window)
+	QuestsDone   int            // weekly quests completed (current window)
 	Off          []string       // switched-off mechanics, by key
 }
 
@@ -97,6 +100,7 @@ func metricsText(v metricsView) string {
 	fmt.Fprintf(&b, "👆 Нажатий: ещё одну %d · реванш в дуэли %d · техника доски %d · картинки %d\n",
 		v.Taps[tapAgain], v.Taps[tapRematch], v.Taps[tapTech], v.Taps[tapChart])
 	fmt.Fprintf(&b, "🧩 Картинок «Ход игры»: %d · 🧱 досок, решённых после записи: %d\n", v.Replays, v.LateFinishes)
+	fmt.Fprintf(&b, "🔄 Драмы гонок: %d · 🎯 ставок до старта: %d · вызовов закрыто: %d\n", v.Drama, v.Stakes, v.QuestsDone)
 	fmt.Fprintf(&b, "▫️ Без финиша с известным прогрессом: %d, из них от половины доски: %d\n", v.DNFKnown, v.DNFNear)
 	off := "ничего"
 	if len(v.Off) > 0 {
@@ -277,6 +281,19 @@ func (b *Bot) chatMetrics(chatID int64, now time.Time, days int) (metricsView, e
 		if p.worthShowing() {
 			v.DNFNear++
 		}
+	}
+	if drama, err := b.st.EventsBetween(chatID, evDramaShown, f, t); err == nil {
+		seenDrama := map[int64]bool{}
+		for _, e := range drama {
+			seenDrama[e.GameID] = true
+		}
+		v.Drama = len(seenDrama)
+	}
+	if stakes, err := b.st.EventsBetween(chatID, evStakesShown, f, t); err == nil {
+		v.Stakes = len(stakes)
+	}
+	if qdone, err := b.st.EventsBetween(chatID, evQuestDone, f, t); err == nil {
+		v.QuestsDone = len(qdone)
 	}
 	v.Off, err = b.st.DisabledFeatures(chatID)
 	return v, err

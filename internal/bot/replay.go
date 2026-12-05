@@ -59,6 +59,19 @@ func addReplaySample(gameID int64, p usdoku.Progress, at time.Time) {
 	replaySamples[gameID] = append(replaySamples[gameID], progSample{at: at, open: p.Open, solved: p.Solved, wrong: p.Wrong})
 }
 
+// peekReplay returns a copy of a game's samples without removing them.
+func peekReplay(gameID int64) []progSample {
+	replayMu.Lock()
+	defer replayMu.Unlock()
+	s := replaySamples[gameID]
+	if len(s) == 0 {
+		return nil
+	}
+	cp := make([]progSample, len(s))
+	copy(cp, s)
+	return cp
+}
+
 // takeReplay hands over a game's samples and forgets them.
 func takeReplay(gameID int64) []progSample {
 	replayMu.Lock()
@@ -317,6 +330,7 @@ func (b *Bot) postReplay(game *storage.Game, info *usdoku.GameInfo, result *tele
 		return
 	}
 	replay.Title, replay.Tag = "Ход игры · "+code, gameTag(game.Difficulty.String, game.Mode.String)
+	replay.Highlight = b.dramaHighlight(game)
 	if phrase := b.winnerPhrase(game.ChatID, rows); phrase != "" {
 		replay.Quote, replay.By = phrase, rows[0].Name
 	}

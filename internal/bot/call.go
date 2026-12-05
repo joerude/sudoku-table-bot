@@ -86,8 +86,11 @@ func (b *Bot) startCall(c tele.Context, difficulty, mode string) (posted bool, e
 		return false, b.fail(c, "startCall.votes", err)
 	}
 	// A fresh message, never an edit: only a new message notifies the mentioned.
-	msg, err := b.tb.Send(c.Chat(), callText(difficulty, votes, expires, loadLoc(b.chatTZ(chatID))),
-		callKeyboard(id))
+	text := callText(difficulty, votes, expires, loadLoc(b.chatTZ(chatID)))
+	if stakes := b.preGameStakes(chatID, true); stakes != "" {
+		text += "\n\n" + stakes
+	}
+	msg, err := b.tb.Send(c.Chat(), text, callKeyboard(id))
 	if err != nil {
 		_, _ = b.st.SetCallStatus(id, "open", "cancelled")
 		return false, b.fail(c, "startCall.send", err)
@@ -255,6 +258,9 @@ func (b *Bot) startCalledGame(c tele.Context, call *storage.Call, votes []storag
 // editCall redraws an open call with its buttons.
 func (b *Bot) editCall(call *storage.Call, votes []storage.CallVote) {
 	text := callText(call.Difficulty, votes, call.ExpiresAt, loadLoc(b.chatTZ(call.ChatID)))
+	if stakes := b.preGameStakes(call.ChatID, false); stakes != "" {
+		text += "\n\n" + stakes
+	}
 	if err := b.editPost(call.ChatID, call.MsgID, text, callKeyboard(call.ID)); err != nil {
 		log.Printf("editCall: %v", err)
 	}
