@@ -60,11 +60,14 @@ const (
 
 	cbClaimNick = "claim" // payload: "<gameID>:<usdokuNick>" — bind nick to tapper
 
-	cbPlayGame    = "pgame"  // no payload — opens difficulty chooser
-	cbPlayDuel    = "pduel"  // no payload — routes to duel flow
-	cbPlayInvite  = "pinv"   // no payload — routes to invite flow
-	cbPlayDiff    = "pdiff"  // payload: "<difficulty>" or "random" — creates a normal game
-	cbProfileDuel = "pduelp" // payload: "<targetPlayerID>" — 1-tap duel from opponent's profile
+	cbPlayGame    = "pgame"    // no payload — opens difficulty chooser
+	cbPlayDuel    = "pduel"    // no payload — routes to duel flow
+	cbPlayInvite  = "pinv"     // no payload — routes to invite flow
+	cbPlayDiff    = "pdiff"    // payload: "<difficulty>" or "random" — creates a normal game
+	cbPlayDaily   = "pdaily"   // no payload — opens asynchronous Daily Challenge
+	cbPlayKoth    = "pkoth"    // no payload — starts/shows King of the Hill
+	cbPlayTourney = "ptourney" // no payload — opens Mini-Tournament / Ladder picker
+	cbProfileDuel = "pduelp"   // payload: "<targetPlayerID>" — 1-tap duel from opponent's profile
 
 	cbLearnRoot = "lroot" // no payload — back to the tier chooser
 	cbLearnTier = "ltier" // payload: "<tier>" — lists that tier's techniques
@@ -436,6 +439,11 @@ func playMenuKeyboard() *tele.ReplyMarkup {
 			m.Data("⚔️ Дуэль", cbPlayDuel),
 			m.Data("📣 Позвать всех", cbPlayInvite),
 		),
+		m.Row(
+			m.Data("🎯 Доска дня", cbPlayDaily),
+			m.Data("👑 Царь горы", cbPlayKoth),
+		),
+		m.Row(m.Data("🏆 Мини-турнир / Лесенка", cbPlayTourney)),
 	)
 	return m
 }

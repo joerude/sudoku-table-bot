@@ -85,6 +85,7 @@ func senderName(c tele.Context) string {
 func (b *Bot) Start() {
 	go b.runReminders()
 	b.resumeWatches()
+	b.resumeDailyWatches()
 	for _, m := range commandMenus() {
 		if err := b.tb.SetCommands(m.cmds, m.scope); err != nil {
 			log.Printf("set commands (%s): %v", m.scope.Type, err)
@@ -163,6 +164,7 @@ var knownCommands = []string{
 	"play", "newgame", "code", "result", "duel", "invite", "learn",
 	"stats", "duels", "status", "season", "me", "rating", "history", "speed",
 	"weekly", "settings", "backup", "board", "metrics", "quests",
+	"daily", "koth", "tourney",
 }
 
 func (b *Bot) routes() {
@@ -180,7 +182,23 @@ func (b *Bot) routes() {
 	b.tb.Handle(&tele.Btn{Unique: cbPlayDiff}, b.onPlayDiff)
 	b.tb.Handle(&tele.Btn{Unique: cbPlayDuel}, b.onPlayDuel)
 	b.tb.Handle(&tele.Btn{Unique: cbPlayInvite}, b.onPlayInvite)
+	b.tb.Handle(&tele.Btn{Unique: cbPlayDaily}, b.onPlayDaily)
+	b.tb.Handle(&tele.Btn{Unique: cbPlayKoth}, b.onPlayKoth)
+	b.tb.Handle(&tele.Btn{Unique: cbPlayTourney}, b.onPlayTourney)
 	b.tb.Handle(&tele.Btn{Unique: cbProfileDuel}, b.onProfileDuel)
+
+	b.tb.Handle("/daily", b.onDaily)
+	b.tb.Handle(&tele.Btn{Unique: cbDailyPlay}, b.onDailyPlay)
+	b.tb.Handle(&tele.Btn{Unique: cbDailyCheck}, b.onDailyCheck)
+
+	b.tb.Handle("/koth", b.onKoth)
+	b.tb.Handle(&tele.Btn{Unique: cbKothNext}, b.onKothNext)
+	b.tb.Handle(&tele.Btn{Unique: cbKothStop}, b.onKothStop)
+
+	b.tb.Handle("/tourney", b.onTourney)
+	b.tb.Handle(&tele.Btn{Unique: cbTourneyStart}, b.onTourneyStart)
+	b.tb.Handle(&tele.Btn{Unique: cbTourneyNext}, b.onTourneyNext)
+	b.tb.Handle(&tele.Btn{Unique: cbTourneyStop}, b.onTourneyStop)
 
 	b.tb.Handle("/newgame", b.onNewGame)
 	b.tb.Handle("/code", b.onSetCode)

@@ -57,7 +57,9 @@ CREATE TABLE IF NOT EXISTS games (
     post_text    TEXT,                                 -- card base text (live lines append to it)
     post_kind    TEXT,                                 -- '' | invite
     puzzle       TEXT,                                 -- starting grid, 81 digits row by row, 0 = empty
-    series_id    INTEGER                               -- duel_series.id for a game of a best-of duel
+    series_id    INTEGER,                              -- duel_series.id for a game of a best-of duel
+    koth_id      INTEGER,                              -- koth_sessions.id for a King of the Hill bout
+    tourney_id   INTEGER                               -- tournaments.id for a mini-tournament board
 );
 
 CREATE TABLE IF NOT EXISTS game_results (
@@ -146,4 +148,56 @@ CREATE TABLE IF NOT EXISTS game_call_votes (
     player_id INTEGER NOT NULL,
     answer    TEXT    NOT NULL DEFAULT '',
     PRIMARY KEY (call_id, player_id)
+);
+
+-- Asynchronous Daily Challenge (/daily): each player solves a personal room at
+-- their own pace during the day; results settle at 22:00 local or once everyone finishes.
+CREATE TABLE IF NOT EXISTS daily_challenges (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    chat_id    INTEGER NOT NULL,
+    day        TEXT    NOT NULL,                     -- YYYY-MM-DD local
+    difficulty TEXT    NOT NULL DEFAULT 'medium',
+    mode       TEXT    NOT NULL DEFAULT 'hardcore',
+    msg_id     INTEGER,
+    status     TEXT    NOT NULL DEFAULT 'open',      -- open | closed
+    created_at TEXT    NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(chat_id, day)
+);
+
+CREATE TABLE IF NOT EXISTS daily_runs (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    challenge_id  INTEGER NOT NULL,
+    player_id     INTEGER NOT NULL,
+    usdoku_code   TEXT    NOT NULL,
+    status        TEXT    NOT NULL DEFAULT 'playing', -- playing | finished | dnf
+    duration_secs INTEGER,
+    started_at    TEXT    NOT NULL DEFAULT (datetime('now')),
+    finished_at   TEXT,
+    UNIQUE(challenge_id, player_id)
+);
+
+-- King of the Hill (/koth): rotating 1v1 duels where the winner stays on the throne.
+CREATE TABLE IF NOT EXISTS koth_sessions (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    chat_id      INTEGER NOT NULL,
+    difficulty   TEXT    NOT NULL DEFAULT 'medium',
+    king_id      INTEGER NOT NULL,
+    queue_json   TEXT    NOT NULL,                   -- JSON array of challenger player IDs
+    defenses     INTEGER NOT NULL DEFAULT 0,
+    best_king_id INTEGER,
+    best_reign   INTEGER NOT NULL DEFAULT 0,
+    status       TEXT    NOT NULL DEFAULT 'active',  -- active | done
+    created_at   TEXT    NOT NULL DEFAULT (datetime('now')),
+    updated_at   TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Evening Mini-Tournament / Escalation Ladder (/tourney): 3 seasonal boards in a row.
+CREATE TABLE IF NOT EXISTS tournaments (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    chat_id     INTEGER NOT NULL,
+    kind        TEXT    NOT NULL,                    -- gp3 | ladder | ladder_hard
+    rounds_json TEXT    NOT NULL,                    -- JSON array of difficulties
+    status      TEXT    NOT NULL DEFAULT 'active',   -- active | done | cancelled
+    winner_id   INTEGER,
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
 );

@@ -116,6 +116,9 @@ func migrate(db *sql.DB) {
 		`ALTER TABLE players ADD COLUMN phrase_audio TEXT`,
 		// Best-of duels: the series a duel game belongs to (NULL = single duel).
 		`ALTER TABLE games ADD COLUMN series_id INTEGER`,
+		// King of the Hill session and Mini-Tournament links on games.
+		`ALTER TABLE games ADD COLUMN koth_id INTEGER`,
+		`ALTER TABLE games ADD COLUMN tourney_id INTEGER`,
 	} {
 		_, _ = db.Exec(stmt)
 	}

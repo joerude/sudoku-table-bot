@@ -35,6 +35,9 @@ func (b *Bot) runReminders() {
 		{"expireCalls", b.expireCalls},
 		{"expireStaleSeriesGames", b.expireStaleSeriesGames},
 		{"abandonStaleSeries", b.abandonStaleSeries},
+		{"settleDailyChallenges", b.settleDailyChallenges},
+		{"abandonStaleKoth", b.abandonStaleKoth},
+		{"abandonStaleTournaments", b.abandonStaleTournaments},
 		{"remindMeets", b.remindMeets},
 	}
 	for range ticker.C {

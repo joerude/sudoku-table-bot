@@ -248,11 +248,17 @@ func (b *Bot) resultKBBase(gameID int64) *tele.ReplyMarkup {
 		if m := b.seriesResultKB(gameID); m != nil {
 			return m
 		}
+		if m := b.kothResultKB(gameID); m != nil {
+			return m
+		}
 		rows, err := b.st.GameResults(gameID)
 		if err != nil {
 			return resultKeyboard(gameID)
 		}
 		return duelResultKeyboard(gameID, game.Difficulty.String, rows)
+	}
+	if m := b.tourneyResultKB(gameID); m != nil {
+		return m
 	}
 	if game.Difficulty.String == "" || game.Mode.String == "" {
 		return resultKeyboard(gameID) // recorded by hand: nothing to repeat
@@ -1024,6 +1030,9 @@ func (b *Bot) duelResult(game *storage.Game, rows []storage.ResultRow) string {
 	if text, ok := b.seriesResult(game, rows, no, upset, phrase); ok {
 		return text
 	}
+	if text, ok := b.kothResult(game, rows, no, upset, phrase); ok {
+		return text
+	}
 	if len(rows) < 2 {
 		return duelResultText(no, rows, 0, 0, false, 0, phrase)
 	}
@@ -1140,7 +1149,7 @@ func (b *Bot) resultFooters(game *storage.Game) string {
 // resultFootersAt is resultFooters as of now (the shared-goal line depends on
 // the clock while the late-finish window runs).
 func (b *Bot) resultFootersAt(game *storage.Game, now time.Time) string {
-	return b.ratingFooter(game) + b.dramaFooter(game) + b.boardFooter(game) + b.coopFooterAt(game, now) + b.questFooter(game) + b.hookFooter(game)
+	return b.ratingFooter(game) + b.dramaFooter(game) + b.boardFooter(game) + b.coopFooterAt(game, now) + b.tourneyFooter(game) + b.questFooter(game) + b.hookFooter(game)
 }
 
 // ratingFooter computes the rating impact of the just-recorded game and renders
