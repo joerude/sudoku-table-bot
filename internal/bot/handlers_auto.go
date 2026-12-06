@@ -367,6 +367,7 @@ func (b *Bot) autoRecord(game *storage.Game, info *usdoku.GameInfo) (handled boo
 	b.cleanupPulse(game.ChatID, game.ID)
 	b.postWinnerMedia(game, posted)
 	b.postHistoryMilestones(game, posted)
+	b.postDuelBeltEffects(game, posted)
 	b.reactToResult(game, posted)
 	go b.postReplay(game, info, posted, takeReplay(game.ID))
 	go b.watchLateFinish(game, info, posted)

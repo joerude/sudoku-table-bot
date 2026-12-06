@@ -89,6 +89,9 @@ func (b *Bot) nudgeHistoryLine(chatID int64, now time.Time, loc *time.Location) 
 	if l := b.droughtLine(chatID); l != "" {
 		cands = append(cands, historyCandidate{kind: "drought", line: l})
 	}
+	if l := b.duelDroughtLine(chatID, now); l != "" {
+		cands = append(cands, historyCandidate{kind: "duel_drought", line: l})
+	}
 	if len(cands) == 0 {
 		return "", ""
 	}

@@ -304,7 +304,7 @@ func (b *Bot) duelsPanel(chatID int64) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return duelsText(rows, h2h, speed, streaks, recent, challenges, series, b.chatTZ(chatID)), nil
+	return b.duelBeltPanelLine(chatID) + duelsText(rows, h2h, speed, streaks, recent, challenges, series, b.chatTZ(chatID)), nil
 }
 
 // duelExtras returns a player's duel solve summary and win-streak, for /me.

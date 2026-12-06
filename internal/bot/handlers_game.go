@@ -267,7 +267,11 @@ func (b *Bot) resultKBBase(gameID int64) *tele.ReplyMarkup {
 	if b.hasNearMiss(game) {
 		again.Text = "🔁 Реванш"
 	}
-	return resultKeyboard(gameID, again)
+	m := resultKeyboard(gameID, again)
+	if qBtn, ok := b.quickDuelButton(game); ok {
+		m.InlineKeyboard = append(m.InlineKeyboard, []tele.InlineButton{*qBtn.Inline()})
+	}
+	return m
 }
 
 // onAgain starts a new game with the same difficulty and mode as a recorded one.
@@ -1149,7 +1153,7 @@ func (b *Bot) resultFooters(game *storage.Game) string {
 // resultFootersAt is resultFooters as of now (the shared-goal line depends on
 // the clock while the late-finish window runs).
 func (b *Bot) resultFootersAt(game *storage.Game, now time.Time) string {
-	return b.ratingFooter(game) + b.dramaFooter(game) + b.boardFooter(game) + b.coopFooterAt(game, now) + b.tourneyFooter(game) + b.questFooter(game) + b.historyFooter(game) + b.hookFooter(game)
+	return b.ratingFooter(game) + b.dramaFooter(game) + b.boardFooter(game) + b.coopFooterAt(game, now) + b.tourneyFooter(game) + b.questFooter(game) + b.duelBeltFooter(game) + b.historyFooter(game) + b.hookFooter(game)
 }
 
 // ratingFooter computes the rating impact of the just-recorded game and renders
@@ -1225,6 +1229,7 @@ func (b *Bot) finalize(c tele.Context, game *storage.Game) error {
 	b.cleanupPulse(game.ChatID, game.ID)
 	b.postWinnerMedia(game, c.Message())
 	b.postHistoryMilestones(game, c.Message())
+	b.postDuelBeltEffects(game, c.Message())
 	b.reactToResult(game, c.Message())
 	if seasonEnd != "" {
 		err := c.Send(seasonEnd)

@@ -214,6 +214,7 @@ func (b *Bot) routes() {
 	b.tb.Handle(&tele.Btn{Unique: cbDuelPick}, b.onDuelPick)
 	b.tb.Handle(&tele.Btn{Unique: cbDuelCancel}, b.onDuelCancel)
 	b.tb.Handle(&tele.Btn{Unique: cbDuelBack}, b.onDuelBack)
+	b.tb.Handle(&tele.Btn{Unique: cbQuickDuel}, b.onQuickDuel)
 	b.tb.Handle(&tele.Btn{Unique: cbSeriesNext}, b.onSeriesNext)
 	b.tb.Handle(&tele.Btn{Unique: cbAccept}, b.onAccept)
 	b.tb.Handle(&tele.Btn{Unique: cbDecline}, b.onDecline)
@@ -278,8 +279,8 @@ func (b *Bot) routes() {
 	b.tb.Handle(tele.OnText, b.onText)
 	b.tb.Handle(tele.OnDocument, b.onDocument)
 	b.tb.Handle(tele.OnAnimation, b.onAnimation)
-	b.tb.Handle(tele.OnAudio, b.onPhraseAudio)
-	b.tb.Handle(tele.OnVoice, b.onPhraseAudio)
+	b.tb.Handle(tele.OnAudio, b.onAudioOrVoice)
+	b.tb.Handle(tele.OnVoice, b.onAudioOrVoice)
 }
 
 // ensure guarantees a chat row + active season exist, returning the season. A

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"strconv"
+	"strings"
 
 	tele "gopkg.in/telebot.v3"
 
@@ -15,6 +16,12 @@ import (
 func (b *Bot) onDuel(c tele.Context) error {
 	if _, err := b.ensure(c); err != nil {
 		return b.fail(c, "onDuel.ensure", err)
+	}
+	if args := c.Args(); len(args) > 0 {
+		switch strings.ToLower(args[0]) {
+		case "audio", "sound", "звук":
+			return b.setDuelAudio(c, args)
+		}
 	}
 	chatID := c.Chat().ID
 	if !b.enoughPlayers(c, chatID) {
@@ -51,7 +58,7 @@ func (b *Bot) onDuel(c tele.Context) error {
 	if len(others) == 0 {
 		return b.ephemeral(c, "Нет соперников. Пусть кто-то ещё сделает /join.")
 	}
-	kb := duelPickKeyboardBo(difficulty, others, me.ID, bestOf)
+	kb := b.duelPickKeyboardEnriched(chatID, caller.ID, difficulty, others, me.ID, bestOf)
 	if c.Callback() != nil { // from the /play hub: turn the hub into the picker
 		return c.Edit(duelPickPrompt, kb)
 	}
@@ -169,6 +176,12 @@ func (b *Bot) issueDuel(c tele.Context, caller, target *storage.Player, difficul
 	chatID := c.Chat().ID
 	challengeText := duelChallengeText(caller.Name, *target, difficulty, room.code, bestOf, nickWarn,
 		ratC, ratT, gainC, gainT)
+	if b.featureOn(chatID, featDuelHype) {
+		names, _ := b.st.PlayerNames(chatID)
+		if bLine := duelBeltChallengeLine(b.duelBelt(chatID), caller.ID, target.ID, names); bLine != "" {
+			challengeText += "\n\n" + bLine
+		}
+	}
 	if hLine := b.duelHistoryLine(chatID, caller.ID, target.ID, caller.Name, target.Name); hLine != "" {
 		challengeText += "\n\n" + hLine
 	}
@@ -176,6 +189,7 @@ func (b *Bot) issueDuel(c tele.Context, caller, target *storage.Player, difficul
 	if err != nil {
 		return false, b.fail(c, "issueDuel.send", err)
 	}
+	go b.postDuelPoster(chatID, caller, target, difficulty, bestOf, room.code, ratC, ratT, gainC, gainT, sent)
 	// The challenge post is the game's card. Its base text stays empty: live
 	// edits must not touch the buttons before the target answers (accept turns
 	// it into the live card). saveCard also replaces an anchor the watcher may
@@ -286,6 +300,13 @@ func (b *Bot) onAccept(c tele.Context) error {
 		registerLive(gameID, c.Message(), text)
 	}
 	b.replyToChallenger(c, game, duelAcceptReplyText)
+	challengerName := ""
+	if game.CreatedBy.Valid {
+		if ch, cerr := b.st.PlayerByTg(game.ChatID, game.CreatedBy.Int64); cerr == nil && ch != nil {
+			challengerName = ch.Name
+		}
+	}
+	go b.postDuelGong(game.ChatID, challengerName, target.Name, c.Message())
 	return err
 }
 
