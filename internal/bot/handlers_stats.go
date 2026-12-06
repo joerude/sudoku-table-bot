@@ -512,7 +512,7 @@ func (b *Bot) statsView(c tele.Context, tab string) (string, *tele.ReplyMarkup, 
 		if e != nil {
 			return "", nil, e
 		}
-		text = speedText(se, "medium", ranked, fewer, speedMinGames) + "\n\n" + recordsText(recs, titles)
+		text = speedText(se, "medium", ranked, fewer, speedMinGames) + "\n\n" + recordsText(recs, titles, b.chatTZ(chatID))
 	case "rating":
 		text, err = b.ratingTab(chatID, season)
 	case "duels":

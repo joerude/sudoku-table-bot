@@ -1448,12 +1448,14 @@ func inviteText(difficulty, code string, pings, roster []storage.Player) string 
 // difficultyRank orders records easy < medium < hard < extreme < other.
 var difficultyRank = map[string]int{"easy": 0, "medium": 1, "hard": 2, "extreme": 3}
 
-// recordsText renders the all-time fastest solve per difficulty plus the
+// recordsText renders the all-time fastest solve per difficulty (with game
+// metadata: duel vs group, mode, season, date/time, room code) plus the
 // championship-title tally. Empty only when there is neither.
-func recordsText(rows []storage.RecordRow, titles []storage.TitleRow) string {
+func recordsText(rows []storage.RecordRow, titles []storage.TitleRow, tz string) string {
 	if len(rows) == 0 && len(titles) == 0 {
 		return "⏱ <b>Рекорды всех времён</b>\nПока нет рекордов, сыграйте авто-игру (нужен /setnick), и время попадёт сюда."
 	}
+	loc := loadLoc(tz)
 	var b strings.Builder
 	b.WriteString("⏱ <b>Рекорды всех времён</b> · лучшее время\n")
 	if len(rows) == 0 {
@@ -1472,12 +1474,12 @@ func recordsText(rows []storage.RecordRow, titles []storage.TitleRow) string {
 			}
 			return ri < rj
 		})
-		cells := make([][]string, len(sorted))
-		for i, r := range sorted {
-			cells[i] = []string{titleCase(r.Difficulty), fmtDuration(r.Secs), clipRunes(r.Name, raceNameMax)}
-		}
-		for _, al := range alignRows(cells, 1) {
-			b.WriteString(codeRow(al) + "\n")
+		for _, r := range sorted {
+			fmt.Fprintf(&b, "<b>%s</b> · <code>%s</code> · <b>%s</b>\n",
+				titleCase(r.Difficulty), fmtDuration(r.Secs), esc(clipRunes(r.Name, raceNameMax)))
+			if meta := recordMetaLine(r, loc); meta != "" {
+				fmt.Fprintf(&b, "<i>%s</i>\n", meta)
+			}
 		}
 	}
 	if len(titles) > 0 {
@@ -1491,6 +1493,47 @@ func recordsText(rows []storage.RecordRow, titles []storage.TitleRow) string {
 		}
 	}
 	return b.String()
+}
+
+// recordMetaLine formats the metadata line under a speed record: game kind
+// (duel vs group + sub-mode), mode, players count, season, local timestamp,
+// and usdoku room code. Empty when no metadata fields are populated.
+func recordMetaLine(r storage.RecordRow, loc *time.Location) string {
+	hasMeta := r.IsDuel || r.CompletedAt != "" || r.Mode != "" || r.UsdokuCode != "" ||
+		r.SeasonNumber > 0 || r.PlayersCount > 0 || r.SeriesID > 0 || r.KothID > 0 || r.TourneyID > 0
+	if !hasMeta {
+		return ""
+	}
+	var parts []string
+	switch {
+	case r.IsDuel && r.KothID > 0:
+		parts = append(parts, "⚔️ дуэль (Царь горы)")
+	case r.IsDuel && r.SeriesID > 0:
+		parts = append(parts, "⚔️ дуэль (серия)")
+	case r.IsDuel:
+		parts = append(parts, "⚔️ дуэль")
+	case r.TourneyID > 0:
+		parts = append(parts, "🏆 общая (турнир)")
+	default:
+		if r.PlayersCount > 0 {
+			parts = append(parts, fmt.Sprintf("🧩 общая (%d игр.)", r.PlayersCount))
+		} else {
+			parts = append(parts, "🧩 общая")
+		}
+	}
+	if r.Mode != "" {
+		parts = append(parts, titleCase(r.Mode))
+	}
+	if r.SeasonNumber > 0 {
+		parts = append(parts, fmt.Sprintf("Сезон %d", r.SeasonNumber))
+	}
+	if r.CompletedAt != "" {
+		parts = append(parts, fmtLocalDateTime(r.CompletedAt, loc))
+	}
+	if r.UsdokuCode != "" {
+		parts = append(parts, esc(r.UsdokuCode))
+	}
+	return strings.Join(parts, " · ")
 }
 
 // badgeCollectionText renders the full badge collection appended to /me: an

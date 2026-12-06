@@ -716,21 +716,76 @@ func TestRecordsTextRendersHoldersAndEmpty(t *testing.T) {
 		{Difficulty: "easy", Secs: 72, Name: "Ann"},
 		{Difficulty: "medium", Secs: 118, Name: "Joe<b>"},
 	}
-	out := recordsText(rows, nil)
+	out := recordsText(rows, nil, "")
 	for _, want := range []string{"1:12", "Ann", "1:58", "Easy", "Medium", "Joe&lt;b&gt;"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("recordsText: want %q in\n%s", want, out)
 		}
 	}
-	if empty := recordsText(nil, nil); !strings.Contains(empty, "Пока нет") {
+	if empty := recordsText(nil, nil, ""); !strings.Contains(empty, "Пока нет") {
 		t.Errorf("empty recordsText should hint, got: %s", empty)
 	}
 	// Titles section renders when only titles exist (no time records).
-	titles := recordsText(nil, []storage.TitleRow{{Name: "Bob<b>", Count: 3}})
+	titles := recordsText(nil, []storage.TitleRow{{Name: "Bob<b>", Count: 3}}, "")
 	for _, want := range []string{"Титулы", "Bob&lt;b&gt;", "×3"} {
 		if !strings.Contains(titles, want) {
 			t.Errorf("recordsText titles: want %q in\n%s", want, titles)
 		}
+	}
+}
+
+func TestRecordsTextMetadata(t *testing.T) {
+	rows := []storage.RecordRow{
+		{
+			Difficulty:   "easy",
+			Secs:         72,
+			Name:         "Вова",
+			IsDuel:       false,
+			Mode:         "hardcore",
+			CompletedAt:  "2026-12-05 15:14:00",
+			UsdokuCode:   "QWER",
+			SeasonNumber: 4,
+			PlayersCount: 3,
+		},
+		{
+			Difficulty:   "medium",
+			Secs:         118,
+			Name:         "Дима",
+			IsDuel:       true,
+			KothID:       9,
+			Mode:         "hardcore",
+			CompletedAt:  "2026-12-06 05:40:00",
+			UsdokuCode:   "TRPK",
+			SeasonNumber: 5,
+			PlayersCount: 2,
+		},
+		{
+			Difficulty:   "hard",
+			Secs:         245,
+			Name:         "Саша",
+			TourneyID:    3,
+			Mode:         "original",
+			CompletedAt:  "2026-12-01 16:05:00",
+			UsdokuCode:   "ABCD",
+			SeasonNumber: 5,
+			PlayersCount: 3,
+		},
+	}
+	out := recordsText(rows, nil, "Asia/Bishkek")
+	for _, want := range []string{
+		"<b>Easy</b> · <code>1:12</code> · <b>Вова</b>",
+		"🧩 общая (3 игр.) · Hardcore · Сезон 4 · 2026-12-05 21:14 · QWER",
+		"<b>Medium</b> · <code>1:58</code> · <b>Дима</b>",
+		"⚔️ дуэль (Царь горы) · Hardcore · Сезон 5 · 2026-12-06 11:40 · TRPK",
+		"<b>Hard</b> · <code>4:05</code> · <b>Саша</b>",
+		"🏆 общая (турнир) · Original · Сезон 5 · 2026-12-01 22:05 · ABCD",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("recordsText metadata missing %q in:\n%s", want, out)
+		}
+	}
+	if strings.ContainsAny(out, "!—–") {
+		t.Errorf("no ! or long dashes in recordsText: %q", out)
 	}
 }
 

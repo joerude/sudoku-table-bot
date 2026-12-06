@@ -89,3 +89,59 @@ func TestHistoryStorageQueries(t *testing.T) {
 		t.Fatalf("GamesForRatingBefore = %d games, %v; want 2", len(before), err)
 	}
 }
+
+func TestRecordsBoardMetadata(t *testing.T) {
+	st := openModesStore(t)
+	const chat = int64(-9102)
+	if err := st.EnsureChat(chat, 1); err != nil {
+		t.Fatal(err)
+	}
+	se, _ := st.ActiveSeason(chat)
+	a, _, _ := st.RegisterPlayer(chat, 1, "Вова")
+	b, _, _ := st.RegisterPlayer(chat, 2, "Дима")
+	c, _, _ := st.RegisterPlayer(chat, 3, "Саша")
+
+	// Group game on easy: 3 players, code EASY, 95s.
+	g1, _ := st.CreatePendingGame(chat, se.ID, 1, "easy", "hardcore")
+	_ = st.SetUsdokuCode(g1, "EASY")
+	_ = st.AddPickTimed(g1, a.ID, 95)
+	_ = st.AddPickTimed(g1, b.ID, 110)
+	_ = st.AddPickTimed(g1, c.ID, 130)
+	_ = st.FinalizeGame(g1, se.PointsTable)
+	_ = st.SetGameCompletedAt(g1, "2026-11-01 12:00:00")
+
+	// Group game on medium: 210s, then faster duel on medium: 175s (duel must take the record!).
+	g2, _ := st.CreatePendingGame(chat, se.ID, 1, "medium", "hardcore")
+	_ = st.AddPickTimed(g2, a.ID, 210)
+	_ = st.AddPickTimed(g2, b.ID, 230)
+	_ = st.FinalizeGame(g2, se.PointsTable)
+
+	g3, _ := st.CreatePendingGame(chat, se.ID, 1, "medium", "original")
+	_ = st.SetDuelTarget(g3, b.ID)
+	_ = st.SetUsdokuCode(g3, "DUEL")
+	_ = st.AddPickTimed(g3, b.ID, 175)
+	_ = st.AddPickTimed(g3, a.ID, 190)
+	_ = st.FinalizeGame(g3, se.PointsTable)
+	_ = st.SetGameCompletedAt(g3, "2026-11-02 15:30:00")
+
+	recs, err := st.RecordsBoard(chat)
+	if err != nil {
+		t.Fatalf("RecordsBoard: %v", err)
+	}
+	byDiff := map[string]RecordRow{}
+	for _, r := range recs {
+		byDiff[r.Difficulty] = r
+	}
+	easy := byDiff["easy"]
+	if easy.Secs != 95 || easy.Name != "Вова" || easy.IsDuel || easy.PlayersCount != 3 ||
+		easy.Mode != "hardcore" || easy.UsdokuCode != "EASY" || easy.SeasonNumber != 1 ||
+		easy.CompletedAt != "2026-11-01 12:00:00" {
+		t.Errorf("easy record metadata = %+v", easy)
+	}
+	med := byDiff["medium"]
+	if med.Secs != 175 || med.Name != "Дима" || !med.IsDuel || med.PlayersCount != 2 ||
+		med.Mode != "original" || med.UsdokuCode != "DUEL" || med.SeasonNumber != 1 ||
+		med.CompletedAt != "2026-11-02 15:30:00" {
+		t.Errorf("medium duel record metadata = %+v", med)
+	}
+}

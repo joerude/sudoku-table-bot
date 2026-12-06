@@ -214,36 +214,71 @@ func (s *Store) finishOrder(gameID int64) ([]string, error) {
 	return names, rows.Err()
 }
 
-// RecordRow is the fastest all-time solve at one difficulty and who set it.
+// RecordRow is the fastest all-time solve at one difficulty, who set it, and
+// the metadata of that game (duel vs group, mode, timestamp, season, room code).
 type RecordRow struct {
-	Difficulty string
-	Secs       int
-	Name       string
+	Difficulty   string
+	Secs         int
+	Name         string
+	IsDuel       bool
+	Mode         string // hardcore | original | ""
+	CompletedAt  string // UTC "2006-01-02 15:04:05"
+	UsdokuCode   string
+	SeasonNumber int
+	PlayersCount int
+	SeriesID     int64
+	KothID       int64
+	TourneyID    int64
 }
 
 // RecordsBoard returns the fastest auto-recorded solve per difficulty across
-// all seasons (duels and deleted/pending games excluded). SQLite returns the
-// row matching MIN() for the bare columns in a GROUP BY.
+// all completed games (both group games and duels; deleted/pending excluded).
+// Ties break by earliest game id, then rank.
 func (s *Store) RecordsBoard(chatID int64) ([]RecordRow, error) {
 	rows, err := s.db.Query(`
-		SELECT g.difficulty, MIN(gr.duration_secs) AS best, p.name
-		FROM game_results gr
-		JOIN games g ON g.id = gr.game_id
-		JOIN players p ON p.id = gr.player_id
-		WHERE g.chat_id = ? AND `+sqlSeasonalGames+`
-		  AND gr.duration_secs IS NOT NULL
-		  AND g.difficulty IS NOT NULL AND g.difficulty <> ''
-		GROUP BY g.difficulty`, chatID)
+		SELECT difficulty, duration_secs, name, is_duel, mode, completed_at,
+		       usdoku_code, season_number, players_count, series_id, koth_id, tourney_id
+		FROM (
+			SELECT g.difficulty,
+			       gr.duration_secs,
+			       p.name,
+			       CASE WHEN g.duel_target_id IS NOT NULL THEN 1 ELSE 0 END AS is_duel,
+			       COALESCE(g.mode, '') AS mode,
+			       COALESCE(g.completed_at, '') AS completed_at,
+			       COALESCE(g.usdoku_code, '') AS usdoku_code,
+			       COALESCE(s.number, 0) AS season_number,
+			       (SELECT COUNT(*) FROM game_results gr2 WHERE gr2.game_id = g.id) AS players_count,
+			       COALESCE(g.series_id, 0) AS series_id,
+			       COALESCE(g.koth_id, 0) AS koth_id,
+			       COALESCE(g.tourney_id, 0) AS tourney_id,
+			       ROW_NUMBER() OVER (
+			           PARTITION BY g.difficulty
+			           ORDER BY gr.duration_secs ASC, g.id ASC, gr.rank ASC
+			       ) AS rn
+			FROM game_results gr
+			JOIN games g ON g.id = gr.game_id
+			JOIN players p ON p.id = gr.player_id
+			LEFT JOIN seasons s ON s.id = g.season_id
+			WHERE g.chat_id = ? AND `+sqlCompletedGames+`
+			  AND gr.rank >= 1 AND gr.duration_secs IS NOT NULL AND gr.duration_secs > 0
+			  AND g.difficulty IS NOT NULL AND g.difficulty <> ''
+		)
+		WHERE rn = 1`, chatID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	var out []RecordRow
 	for rows.Next() {
-		var r RecordRow
-		if err := rows.Scan(&r.Difficulty, &r.Secs, &r.Name); err != nil {
+		var (
+			r      RecordRow
+			isDuel int
+		)
+		if err := rows.Scan(&r.Difficulty, &r.Secs, &r.Name, &isDuel, &r.Mode, &r.CompletedAt,
+			&r.UsdokuCode, &r.SeasonNumber, &r.PlayersCount, &r.SeriesID, &r.KothID, &r.TourneyID); err != nil {
 			return nil, err
 		}
+		r.IsDuel = isDuel != 0
 		out = append(out, r)
 	}
 	return out, rows.Err()
