@@ -223,12 +223,15 @@ func (b *Bot) liveUpdate(gameID int64, info *usdoku.GameInfo, prog *usdoku.Progr
 		snap.Coop = b.coopLive(game)
 	}
 	var lobbyReadyPlayers []storage.Player
-	if info.Info.Status == "pending" && len(snap.Joined) > 0 && b.featureOn(game.ChatID, featLobby) {
+	var expectedNames []string
+	if info.Info.Status == "pending" && len(snap.Joined) > 0 {
 		expected := b.lobbyExpectedPlayers(game)
-		names := playerNames(expected)
-		snap.Waiting = lobbyWaitLine(snap.Joined, names)
-		if lobbyAllJoined(snap.Joined, names) {
-			lobbyReadyPlayers = expected
+		expectedNames = playerNames(expected)
+		if b.featureOn(game.ChatID, featLobby) {
+			snap.Waiting = lobbyWaitLine(snap.Joined, expectedNames)
+			if lobbyAllJoined(snap.Joined, expectedNames) {
+				lobbyReadyPlayers = expected
+			}
 		}
 	}
 	offer, meetLine := b.meetView(game, info.Info.Status, len(info.Players))
@@ -252,6 +255,7 @@ func (b *Bot) liveUpdate(gameID int64, info *usdoku.GameInfo, prog *usdoku.Progr
 		lp.lobbyNotified = false
 		lp.mu.Unlock()
 	}
+	b.pulseLive(game, msgID, info.Info.Status, snap, expectedNames)
 }
 
 // suspendLive stops live edits of the card while the manual picker is shown in
@@ -311,12 +315,14 @@ func (b *Bot) retireCard(gameID int64, text string) {
 		return
 	}
 	lp.mu.Lock()
-	defer lp.mu.Unlock()
+	chatID := lp.chatID
 	lp.base = ""
 	b.retireCardText(gameID)
 	if err := b.editPost(lp.chatID, lp.msgID, text, nil); err != nil {
 		log.Printf("retireCard %d: %v", gameID, err)
 	}
+	lp.mu.Unlock()
+	b.cleanupPulse(chatID, gameID)
 }
 
 // tryCardNote turns the game's card into text + keyboard (a fallback or a

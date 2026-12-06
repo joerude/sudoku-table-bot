@@ -58,6 +58,7 @@ func (b *Bot) watchGame(gameID, chatID int64, code string) {
 	defer unmarkWatching(gameID)
 	defer setRoomBusy(gameID, false)
 	defer dropReplay(gameID)
+	defer dropPulse(gameID)
 	watchStart := time.Now()
 	deadline := watchStart.Add(watchTimeout)
 	var state watchState
@@ -363,8 +364,10 @@ func (b *Bot) autoRecord(game *storage.Game, info *usdoku.GameInfo) (handled boo
 		posted = nil
 	}
 	b.closeCard(game.ID)
+	b.cleanupPulse(game.ChatID, game.ID)
 	b.postWinnerMedia(game, posted)
 	b.postHistoryMilestones(game, posted)
+	b.reactToResult(game, posted)
 	go b.postReplay(game, info, posted, takeReplay(game.ID))
 	go b.watchLateFinish(game, info, posted)
 	if seasonEnd != "" {

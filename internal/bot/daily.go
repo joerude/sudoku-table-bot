@@ -276,7 +276,7 @@ func (b *Bot) pollDailyRunOnce(chatID int64, run storage.DailyRun) bool {
 		}
 		if won {
 			log.Printf("🎯 daily run %d finished by %s in %ds", run.ID, run.PlayerName, secs)
-			b.afterDailyFinish(run.ChallengeID)
+			b.afterDailyFinish(run.ChallengeID, run.PlayerID, secs)
 		}
 		return true
 	}
@@ -319,8 +319,9 @@ func (b *Bot) resumeDailyWatches() {
 }
 
 // afterDailyFinish refreshes the daily card and closes the challenge early if
-// every active player in the chat has finished.
-func (b *Bot) afterDailyFinish(challengeID int64) {
+// every active player in the chat has finished; otherwise posts a silent new-leader
+// banner if the finisher set the fastest time of the day.
+func (b *Bot) afterDailyFinish(challengeID, finisherPlayerID int64, secs int) {
 	d, err := b.st.DailyByID(challengeID)
 	if err != nil || d == nil || d.Status != "open" {
 		return
@@ -345,6 +346,7 @@ func (b *Bot) afterDailyFinish(challengeID int64) {
 		return
 	}
 	b.refreshDailyCard(challengeID)
+	b.postDailyLeaderPulse(d, runs, finisherPlayerID, secs)
 }
 
 func (b *Bot) refreshDailyCard(challengeID int64) {

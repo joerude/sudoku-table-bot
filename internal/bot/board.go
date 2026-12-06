@@ -125,9 +125,56 @@ func (b *Bot) postBoard(g *storage.Game) {
 		log.Printf("postBoard.render %d: %v", g.ID, err)
 		return
 	}
+	if b.featureOn(g.ChatID, featPulse) {
+		var rec *storage.ChatSpeedRecord
+		if g.Difficulty.Valid && g.Difficulty.String != "" {
+			if r, rerr := b.st.ChatBestSecsBefore(g.ChatID, g.Difficulty.String, g.ID); rerr == nil {
+				rec = r
+			}
+		}
+		photo.Caption = startBoardCaption(g, grid, rec)
+	}
 	if _, err := b.tb.Send(tele.ChatID(g.ChatID), photo, tele.Silent); err != nil {
 		log.Printf("postBoard.send %d: %v", g.ID, err)
 	}
+}
+
+// emptyCells counts the zero (unfilled) cells in a 9x9 starting grid.
+func emptyCells(grid [9][9]int) int {
+	n := 0
+	for r := 0; r < 9; r++ {
+		for c := 0; c < 9; c++ {
+			if grid[r][c] == 0 {
+				n++
+			}
+		}
+	}
+	return n
+}
+
+// startBoardCaption enriches the silent round-start board photo with the count
+// of empty cells and the chat's speed record to chase (never spoiling solving
+// techniques, which stay post-game).
+func startBoardCaption(g *storage.Game, grid [9][9]int, rec *storage.ChatSpeedRecord) string {
+	head := "🧩 <b>Поехали"
+	if g.UsdokuCode.String != "" {
+		head += " · " + esc(g.UsdokuCode.String)
+	}
+	if tag := gameTag(g.Difficulty.String, g.Mode.String); tag != "" {
+		head += " · " + esc(tag)
+	}
+	head += "</b>"
+	var sub []string
+	if empty := emptyCells(grid); empty > 0 {
+		sub = append(sub, fmt.Sprintf("%d %s", empty, plural(empty, "пустая клетка", "пустые клетки", "пустых клеток")))
+	}
+	if rec != nil && rec.Duration > 0 {
+		sub = append(sub, fmt.Sprintf("рекорд чата %s (<b>%s</b>)", fmtDuration(rec.Duration), esc(rec.PlayerName)))
+	}
+	if len(sub) == 0 {
+		return head
+	}
+	return head + "\n" + strings.Join(sub, " · ")
 }
 
 // onBoard posts a stored starting grid: /board for the chat's latest game,
