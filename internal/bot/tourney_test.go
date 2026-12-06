@@ -27,7 +27,7 @@ func TestTourneyProgressBlockAndPicker(t *testing.T) {
 		t.Errorf("tourney text must not contain long dashes or exclamation marks")
 	}
 	kb := tourneyPickerKeyboard()
-	if len(kb.InlineKeyboard) != 3 {
-		t.Errorf("picker want 3 format rows, got %d", len(kb.InlineKeyboard))
+	if len(kb.InlineKeyboard) != 4 {
+		t.Errorf("picker want 3 format rows + back row, got %d", len(kb.InlineKeyboard))
 	}
 }

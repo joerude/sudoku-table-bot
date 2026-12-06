@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	tele "gopkg.in/telebot.v3"
+
 	"github.com/joerude/sudoku-bot-telegram/internal/storage"
 )
 
@@ -30,5 +32,37 @@ func TestKothTextsNoLongDash(t *testing.T) {
 	}
 	if strings.ContainsAny(bout+res, "—–!") {
 		t.Errorf("koth text must not contain long dashes or exclamation marks")
+	}
+}
+
+func TestKothAndDailyDiffKeyboards(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		kb     *tele.ReplyMarkup
+		unique string
+	}{
+		{"koth", kothDiffKeyboard(), cbKothDiff},
+		{"daily", dailyDiffKeyboard(), cbDailyDiff},
+	} {
+		seen := map[string]bool{}
+		hasBack := false
+		for _, row := range tc.kb.InlineKeyboard {
+			for _, btn := range row {
+				if btn.Unique == tc.unique {
+					seen[btn.Data] = true
+				}
+				if btn.Unique == cbPlayBack {
+					hasBack = true
+				}
+			}
+		}
+		for _, want := range []string{"easy", "medium", "hard", "extreme", "random"} {
+			if !seen[want] {
+				t.Errorf("%s picker missing difficulty %q", tc.name, want)
+			}
+		}
+		if !hasBack {
+			t.Errorf("%s picker missing back button", tc.name)
+		}
 	}
 }

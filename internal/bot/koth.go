@@ -16,6 +16,7 @@ import (
 // waiting player steps up as the next challenger. Every bout is a real duel
 // (Elo and duel records update normally).
 const (
+	cbKothDiff = "kdiff" // payload: "<difficulty>" or "random"
 	cbKothNext = "knext" // payload: "<kothID>"
 	cbKothStop = "kstop" // payload: "<kothID>"
 
@@ -24,13 +25,76 @@ const (
 )
 
 func (b *Bot) onKoth(c tele.Context) error {
-	diff, _ := parseNewGameArgs(c.Args())
-	return b.startOrShowKoth(c, diff)
+	if len(c.Args()) > 0 {
+		diff, _ := parseNewGameArgs(c.Args())
+		return b.startOrShowKoth(c, diff)
+	}
+	return b.showKothPicker(c)
 }
 
 func (b *Bot) onPlayKoth(c tele.Context) error {
 	_ = c.Respond()
-	return b.startOrShowKoth(c, "medium")
+	return b.showKothPicker(c)
+}
+
+func (b *Bot) showKothPicker(c tele.Context) error {
+	if _, err := b.ensure(c); err != nil {
+		return b.fail(c, "onKoth.ensure", err)
+	}
+	chatID := c.Chat().ID
+	if !b.enoughPlayers(c, chatID) {
+		return nil
+	}
+	if active, err := b.st.ActiveKoth(chatID); err != nil {
+		return b.fail(c, "onKoth.active", err)
+	} else if active != nil {
+		names, _ := b.st.PlayerNames(chatID)
+		text := kothStatusText(active, names)
+		if c.Callback() != nil && c.Callback().Message != nil {
+			return c.Edit(text, kothControlsKeyboard(active.ID))
+		}
+		return c.Send(text, kothControlsKeyboard(active.ID))
+	}
+	pending, err := b.st.ActivePendingGame(chatID)
+	if err != nil {
+		return b.fail(c, "onKoth.pending", err)
+	}
+	if pending != nil {
+		return b.pendingConflict(c, pending, "")
+	}
+	text := "👑 <b>Царь горы</b>\nДуэли 1v1 на выбывание: победитель держит трон, проигравший уходит в конец очереди. Выбери сложность:"
+	kb := kothDiffKeyboard()
+	if c.Callback() != nil && c.Callback().Message != nil {
+		return c.Edit(text, kb)
+	}
+	return c.Send(text, kb)
+}
+
+func kothDiffKeyboard() *tele.ReplyMarkup {
+	m := &tele.ReplyMarkup{}
+	m.Inline(
+		m.Row(styled(m.Data("🟡 Medium (обычная)", cbKothDiff, "medium"), styleSuccess)),
+		m.Row(
+			m.Data("🟢 Easy", cbKothDiff, "easy"),
+			m.Data("🔴 Hard", cbKothDiff, "hard"),
+			m.Data("💀 Extreme", cbKothDiff, "extreme"),
+		),
+		m.Row(m.Data("🎲 Случайная сложность", cbKothDiff, "random")),
+		m.Row(m.Data("⬅️ Назад", cbPlayBack)),
+	)
+	return m
+}
+
+func (b *Bot) onKothDiff(c tele.Context) error {
+	diff := c.Data()
+	if diff == "random" {
+		diff = pickRandomDifficulty()
+	} else if !validDifficulty[diff] {
+		diff = "medium"
+	}
+	err := b.startOrShowKoth(c, diff)
+	_ = c.Respond()
+	return err
 }
 
 func (b *Bot) startOrShowKoth(c tele.Context, difficulty string) error {

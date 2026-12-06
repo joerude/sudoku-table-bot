@@ -18,6 +18,7 @@ import (
 // Results live in daily_challenges/daily_runs, so a daily solve never blocks
 // the chat's live seasonal games or duels.
 const (
+	cbDailyDiff  = "ddiff"  // payload: "<difficulty>" or "random"
 	cbDailyPlay  = "dplay"  // payload: "<challengeID>"
 	cbDailyCheck = "dcheck" // payload: "<challengeID>"
 
@@ -47,18 +48,64 @@ func unmarkDailyWatch(runID int64) {
 	dailyWatchMu.Unlock()
 }
 
-// onDaily opens (or creates) today's asynchronous Daily Challenge card.
+// onDaily opens today's Daily Challenge card, or shows a difficulty picker if
+// today's challenge has not been started yet and no difficulty was given.
 func (b *Bot) onDaily(c tele.Context) error {
 	if _, err := b.ensure(c); err != nil {
 		return b.fail(c, "onDaily.ensure", err)
 	}
-	diff, mode := parseNewGameArgs(c.Args())
-	return b.openDaily(c, diff, mode)
+	if len(c.Args()) > 0 {
+		diff, mode := parseNewGameArgs(c.Args())
+		return b.openDaily(c, diff, mode)
+	}
+	return b.showDailyPickerOrOpen(c)
 }
 
 func (b *Bot) onPlayDaily(c tele.Context) error {
 	_ = c.Respond()
-	return b.openDaily(c, "medium", "hardcore")
+	return b.showDailyPickerOrOpen(c)
+}
+
+func (b *Bot) showDailyPickerOrOpen(c tele.Context) error {
+	chatID := c.Chat().ID
+	loc := loadLoc(b.chatTZ(chatID))
+	day := time.Now().In(loc).Format("2006-01-02")
+	if existing, err := b.st.DailyForDay(chatID, day); err == nil && existing != nil {
+		return b.openDaily(c, existing.Difficulty, existing.Mode)
+	}
+	text := "🎯 <b>Доска дня</b>\nУ каждого своя комната, итоги в 22:00. Выбери сложность дня:"
+	kb := dailyDiffKeyboard()
+	if c.Callback() != nil && c.Callback().Message != nil {
+		return c.Edit(text, kb)
+	}
+	return c.Send(text, kb)
+}
+
+func dailyDiffKeyboard() *tele.ReplyMarkup {
+	m := &tele.ReplyMarkup{}
+	m.Inline(
+		m.Row(styled(m.Data("🟡 Medium (обычная)", cbDailyDiff, "medium"), styleSuccess)),
+		m.Row(
+			m.Data("🟢 Easy", cbDailyDiff, "easy"),
+			m.Data("🔴 Hard", cbDailyDiff, "hard"),
+			m.Data("💀 Extreme", cbDailyDiff, "extreme"),
+		),
+		m.Row(m.Data("🎲 Случайная сложность", cbDailyDiff, "random")),
+		m.Row(m.Data("⬅️ Назад", cbPlayBack)),
+	)
+	return m
+}
+
+func (b *Bot) onDailyDiff(c tele.Context) error {
+	diff := c.Data()
+	if diff == "random" {
+		diff = pickRandomDifficulty()
+	} else if !validDifficulty[diff] {
+		diff = "medium"
+	}
+	err := b.openDaily(c, diff, "hardcore")
+	_ = c.Respond()
+	return err
 }
 
 func (b *Bot) openDaily(c tele.Context, difficulty, mode string) error {

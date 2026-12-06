@@ -92,6 +92,7 @@ func tourneyPickerKeyboard() *tele.ReplyMarkup {
 		m.Row(styled(m.Data("🏆 Гран-при · 3× Medium", cbTourneyStart, "gp3"), styleSuccess)),
 		m.Row(m.Data("🔥 Лесенка · Easy → Medium → Hard", cbTourneyStart, "ladder")),
 		m.Row(m.Data("💀 Экстрим-лесенка · Medium → Hard → Extreme", cbTourneyStart, "ladder_hard")),
+		m.Row(m.Data("⬅️ Назад", cbPlayBack)),
 	)
 	return m
 }

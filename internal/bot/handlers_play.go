@@ -29,6 +29,12 @@ func (b *Bot) onPlayGame(c tele.Context) error {
 	return c.Edit("🧩 <b>Сложность?</b>", playDiffKeyboard())
 }
 
+// onPlayBack returns from a mode sub-picker back to the /play hub.
+func (b *Bot) onPlayBack(c tele.Context) error {
+	_ = c.Respond()
+	return c.Edit("🎮 <b>Что играем?</b>", playMenuKeyboard())
+}
+
 // pickRandomDifficulty rolls a weighted difficulty for the /play roulette:
 // 15% easy, 40% medium, 35% hard, 10% extreme.
 func pickRandomDifficulty() string {

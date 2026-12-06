@@ -129,12 +129,16 @@ func markEphemeral(cmds []tele.Command) []tele.Command {
 // rest still work, they are just not advertised.
 func groupCommands() []tele.Command {
 	return []tele.Command{
-		{Text: "play", Description: "новая игра, дуэль или позвать всех"},
-		{Text: "stats", Description: "таблица, игроки, скорость, дуэли, история"},
+		{Text: "play", Description: "новая игра, дуэль, режимы или позвать всех"},
+		{Text: "daily", Description: "доска дня (личная комната, итоги в 22:00)"},
+		{Text: "koth", Description: "царь горы (дуэли на выбывание, трон)"},
+		{Text: "tourney", Description: "мини-турнир вечера (гран-при или лесенка)"},
+		{Text: "quests", Description: "недельные вызовы лиги"},
+		{Text: "stats", Description: "таблица, профили, скорость, рекорды, дуэли"},
 		{Text: "me", Description: "мой профиль (виден только мне)"},
-		{Text: "rating", Description: "рейтинг игроков"},
+		{Text: "rating", Description: "рейтинг игроков и вечная корона"},
 		{Text: "setnick", Description: "ник на usdoku (регистрирует и включает авто-учёт)"},
-		{Text: "phrase", Description: "моя фраза под результатом победы"},
+		{Text: "phrase", Description: "моя фраза, гифка или звук после победы"},
 		{Text: "learn", Description: "справочник техник решения"},
 		{Text: "help", Description: "справка и все команды"},
 	}
@@ -185,13 +189,16 @@ func (b *Bot) routes() {
 	b.tb.Handle(&tele.Btn{Unique: cbPlayDaily}, b.onPlayDaily)
 	b.tb.Handle(&tele.Btn{Unique: cbPlayKoth}, b.onPlayKoth)
 	b.tb.Handle(&tele.Btn{Unique: cbPlayTourney}, b.onPlayTourney)
+	b.tb.Handle(&tele.Btn{Unique: cbPlayBack}, b.onPlayBack)
 	b.tb.Handle(&tele.Btn{Unique: cbProfileDuel}, b.onProfileDuel)
 
 	b.tb.Handle("/daily", b.onDaily)
+	b.tb.Handle(&tele.Btn{Unique: cbDailyDiff}, b.onDailyDiff)
 	b.tb.Handle(&tele.Btn{Unique: cbDailyPlay}, b.onDailyPlay)
 	b.tb.Handle(&tele.Btn{Unique: cbDailyCheck}, b.onDailyCheck)
 
 	b.tb.Handle("/koth", b.onKoth)
+	b.tb.Handle(&tele.Btn{Unique: cbKothDiff}, b.onKothDiff)
 	b.tb.Handle(&tele.Btn{Unique: cbKothNext}, b.onKothNext)
 	b.tb.Handle(&tele.Btn{Unique: cbKothStop}, b.onKothStop)
 

@@ -67,6 +67,7 @@ const (
 	cbPlayDaily   = "pdaily"   // no payload — opens asynchronous Daily Challenge
 	cbPlayKoth    = "pkoth"    // no payload — starts/shows King of the Hill
 	cbPlayTourney = "ptourney" // no payload — opens Mini-Tournament / Ladder picker
+	cbPlayBack    = "pback"    // no payload — back to /play mode hub
 	cbProfileDuel = "pduelp"   // payload: "<targetPlayerID>" — 1-tap duel from opponent's profile
 
 	cbLearnRoot = "lroot" // no payload — back to the tier chooser
@@ -459,6 +460,7 @@ func playDiffKeyboard() *tele.ReplyMarkup {
 			m.Data("💀 Extreme", cbPlayDiff, "extreme"),
 		),
 		m.Row(m.Data("🎲 Случайная сложность", cbPlayDiff, "random")),
+		m.Row(m.Data("⬅️ Назад", cbPlayBack)),
 	)
 	return m
 }
