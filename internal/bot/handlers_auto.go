@@ -18,6 +18,11 @@ const manualRecordingToast = "Идёт ручная запись"
 
 const (
 	watchInterval = 25 * time.Second
+	// watchWarmInterval polls freshly opened rooms faster for watchWarmWindow
+	// so the "everyone joined" notification arrives quickly even if all players
+	// click the link right away.
+	watchWarmInterval = 10 * time.Second
+	watchWarmWindow   = 2 * time.Minute
 	// watchHotInterval is used while a round is live (players joined, not all
 	// finished) so finish lines land in the chat within seconds.
 	watchHotInterval = 7 * time.Second
@@ -53,7 +58,8 @@ func (b *Bot) watchGame(gameID, chatID int64, code string) {
 	defer unmarkWatching(gameID)
 	defer setRoomBusy(gameID, false)
 	defer dropReplay(gameID)
-	deadline := time.Now().Add(watchTimeout)
+	watchStart := time.Now()
+	deadline := watchStart.Add(watchTimeout)
 	var state watchState
 	var status string // usdoku status at the previous successful poll
 	var prog *usdoku.Progress
@@ -101,6 +107,8 @@ func (b *Bot) watchGame(gameID, chatID int64, code string) {
 			b.liveUpdate(gameID, info, prog) // dedupes: edits only when the card text changes
 			if len(info.Players) > 0 && !info.Finished() {
 				interval = watchHotInterval
+			} else if time.Since(watchStart) < watchWarmWindow {
+				interval = watchWarmInterval
 			}
 		}
 

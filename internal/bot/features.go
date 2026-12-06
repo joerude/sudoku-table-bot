@@ -32,7 +32,7 @@ var features = []feature{
 	{Key: featSeasonPic, Label: "Картинка гонки к постам о конце сезона"},
 	{Key: featPhrase, Label: "Фраза победителя под результатом"},
 	{Key: featCoop, Label: "Общая цель сезона со звёздами"},
-	{Key: featLobby, Label: "Кого ждём в комнате до старта"},
+	{Key: featLobby, Label: "Лобби комнаты и оповещение «все зашли»"},
 	{Key: featDrama, Label: "Драма гонки (камбэки, качели, рывки)"},
 	{Key: featStakes, Label: "Ставки на кону до старта партии"},
 	{Key: featQuests, Label: "Недельные вызовы лиги"},

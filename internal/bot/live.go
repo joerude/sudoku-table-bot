@@ -11,6 +11,7 @@ import (
 
 	tele "gopkg.in/telebot.v3"
 
+	"github.com/joerude/sudoku-bot-telegram/internal/storage"
 	"github.com/joerude/sudoku-bot-telegram/internal/usdoku"
 )
 
@@ -32,18 +33,19 @@ const (
 // table (post_msg_id, post_text, post_kind), so a restart rebuilds the anchor
 // instead of losing it.
 type livePost struct {
-	mu        sync.Mutex // serialises edits of this card
-	msgID     int64
-	chatID    int64
-	base      string // "" = unknown or retired: no live edits
-	kind      string
-	section   string // live lines under base
-	finishers bool   // somebody finished: offer «Записать сейчас»
-	meetOffer bool   // empty lobby: offer «Буду через…» (featMeet)
-	meetLine  string // the offer or the agreed time, under the live section
-	meetSet   bool   // a promise was shown: a stale offer must not replace it
-	lastSent  string // signature of the last edit, to skip no-op edits
-	persisted bool
+	mu            sync.Mutex // serialises edits of this card
+	msgID         int64
+	chatID        int64
+	base          string // "" = unknown or retired: no live edits
+	kind          string
+	section       string // live lines under base
+	finishers     bool   // somebody finished: offer «Записать сейчас»
+	meetOffer     bool   // empty lobby: offer «Буду через…» (featMeet)
+	meetLine      string // the offer or the agreed time, under the live section
+	meetSet       bool   // a promise was shown: a stale offer must not replace it
+	lobbyNotified bool   // "everyone joined" chat ping already sent
+	lastSent      string // signature of the last edit, to skip no-op edits
+	persisted     bool
 }
 
 var liveMu sync.Mutex
@@ -220,19 +222,36 @@ func (b *Bot) liveUpdate(gameID int64, info *usdoku.GameInfo, prog *usdoku.Progr
 	if len(snap.Finishers) > 0 && len(snap.Solving) > 0 { // the only state that shows the line
 		snap.Coop = b.coopLive(game)
 	}
+	var lobbyReadyPlayers []storage.Player
 	if info.Info.Status == "pending" && len(snap.Joined) > 0 && b.featureOn(game.ChatID, featLobby) {
-		snap.Waiting = lobbyWaitLine(snap.Joined, b.lobbyExpected(game))
+		expected := b.lobbyExpectedPlayers(game)
+		names := playerNames(expected)
+		snap.Waiting = lobbyWaitLine(snap.Joined, names)
+		if lobbyAllJoined(snap.Joined, names) {
+			lobbyReadyPlayers = expected
+		}
 	}
 	offer, meetLine := b.meetView(game, info.Info.Status, len(info.Players))
 	lp.mu.Lock()
-	defer lp.mu.Unlock()
 	if lp.base == "" { // retired, suspended by the picker, or restored without text
+		lp.mu.Unlock()
 		return
 	}
 	lp.section = liveSectionText(snap)
 	lp.finishers = len(snap.Finishers) > 0
 	lp.setMeet(offer, meetLine)
 	b.renderCard(gameID, lp)
+	notifyLobby := len(lobbyReadyPlayers) > 0 && !lp.lobbyNotified
+	if notifyLobby {
+		lp.lobbyNotified = true
+	}
+	msgID := lp.msgID
+	lp.mu.Unlock()
+	if notifyLobby && !b.notifyLobbyReady(game, msgID, lobbyReadyPlayers) {
+		lp.mu.Lock()
+		lp.lobbyNotified = false
+		lp.mu.Unlock()
+	}
 }
 
 // suspendLive stops live edits of the card while the manual picker is shown in
