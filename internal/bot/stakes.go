@@ -23,10 +23,20 @@ const evStakesShown = "stakes_shown"
 // game can decide, plus its kind for logging. Empty when nothing notable is at
 // stake or the mechanic is switched off.
 func (b *Bot) preGameStakes(chatID int64, logIt bool) string {
+	return b.preGameStakesFor(chatID, "", logIt)
+}
+
+// preGameStakesFor is preGameStakes with an optional board difficulty so the
+// historical commentator can surface difficulty dominance when no hot seasonal
+// stake applies.
+func (b *Bot) preGameStakesFor(chatID int64, difficulty string, logIt bool) string {
 	if !b.featureOn(chatID, featStakes) {
 		return ""
 	}
 	line, kind := b.computePreGameStakes(chatID)
+	if line == "" {
+		line, kind = b.stakesHistoryFallback(chatID, difficulty)
+	}
 	if line == "" {
 		return ""
 	}

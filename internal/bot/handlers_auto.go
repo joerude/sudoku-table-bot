@@ -364,6 +364,7 @@ func (b *Bot) autoRecord(game *storage.Game, info *usdoku.GameInfo) (handled boo
 	}
 	b.closeCard(game.ID)
 	b.postWinnerMedia(game, posted)
+	b.postHistoryMilestones(game, posted)
 	go b.postReplay(game, info, posted, takeReplay(game.ID))
 	go b.watchLateFinish(game, info, posted)
 	if seasonEnd != "" {

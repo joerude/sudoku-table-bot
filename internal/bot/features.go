@@ -36,6 +36,7 @@ var features = []feature{
 	{Key: featDrama, Label: "Драма гонки (камбэки, качели, рывки)"},
 	{Key: featStakes, Label: "Ставки на кону до старта партии"},
 	{Key: featQuests, Label: "Недельные вызовы лиги"},
+	{Key: featHistory, Label: "Исторический комментатор и вехи"},
 }
 
 // featureByKey finds a registered mechanic by its /settings key.

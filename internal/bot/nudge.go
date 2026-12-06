@@ -320,11 +320,20 @@ func (b *Bot) remindDailyAt(clock time.Time) {
 			continue
 		}
 		detail := "fixed"
+		histKind := ""
 		if smart {
-			text, detail = smartNudgeText(nudgeOpener(now), b.nudgeSummary(ch.ChatID, now, loc)), "smart"
+			lines := b.nudgeSummary(ch.ChatID, now, loc)
+			if hLine, hKind := b.nudgeHistoryLine(ch.ChatID, now, loc); hLine != "" {
+				lines = append([]string{hLine}, lines...)
+				histKind = hKind
+			}
+			text, detail = smartNudgeText(nudgeOpener(now), lines), "smart"
 		}
 		if b.postChat(ch.ChatID, text) {
 			b.logEvent(storage.Event{ChatID: ch.ChatID, Kind: evNudgeSent, Detail: detail, At: fmtDBTime(now)})
+			if histKind != "" {
+				b.logEvent(storage.Event{ChatID: ch.ChatID, Kind: evHistoryNudge, Detail: histKind, At: fmtDBTime(now)})
+			}
 		}
 	}
 }

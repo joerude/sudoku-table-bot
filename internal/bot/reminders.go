@@ -207,7 +207,8 @@ func (b *Bot) buildWeeklyDigest(chatID int64, withTitles bool) (text string, kb 
 		questRef = questRef.Add(-24 * time.Hour)
 	}
 	questsLine := b.weekQuestsDigestLine(chatID, questRef)
-	text = digestText(season, top, fastest, streakName, streakLen, weekGames) + titles + boards + questsLine +
+	historyLine := b.weekHistoryLine(chatID, since, time.Now())
+	text = digestText(season, top, fastest, streakName, streakLen, weekGames) + titles + boards + questsLine + historyLine +
 		digestFinalLine(season, standings, time.Now(), loadLoc(b.chatTZ(chatID)))
 	return text, kb, true, nil
 }

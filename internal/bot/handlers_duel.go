@@ -167,8 +167,12 @@ func (b *Bot) issueDuel(c tele.Context, caller, target *storage.Player, difficul
 	}
 	_ = c.Respond()
 	chatID := c.Chat().ID
-	sent, err := b.tb.Send(c.Chat(), duelChallengeText(caller.Name, *target, difficulty, room.code, bestOf, nickWarn,
-		ratC, ratT, gainC, gainT), duelKeyboard(room.gameID))
+	challengeText := duelChallengeText(caller.Name, *target, difficulty, room.code, bestOf, nickWarn,
+		ratC, ratT, gainC, gainT)
+	if hLine := b.duelHistoryLine(chatID, caller.ID, target.ID, caller.Name, target.Name); hLine != "" {
+		challengeText += "\n\n" + hLine
+	}
+	sent, err := b.tb.Send(c.Chat(), challengeText, duelKeyboard(room.gameID))
 	if err != nil {
 		return false, b.fail(c, "issueDuel.send", err)
 	}
